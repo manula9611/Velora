@@ -1,7 +1,20 @@
 'use client'
-import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
+import { createContext, useMemo, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import { Bookmark, BookmarkCheck, X, ArrowRight, Clapperboard, Clock3 } from 'lucide-react'
-import { Data, Movie, Screening, dateKey, day, dateLabel, duration, range, Prefs } from '../lib/model'
+import { nextScreenings } from '../lib/planning'
+import {
+  clock,
+  context,
+  Data,
+  Movie,
+  Screening,
+  dateKey,
+  day,
+  dateLabel,
+  duration,
+  range,
+  Prefs,
+} from '../lib/model'
 export async function api<T = unknown>(path: string, payload?: object): Promise<T> {
   const r = await fetch('/api/' + path, {
     cache: 'no-store',
@@ -139,7 +152,7 @@ export function Empty({ children, action }: { children: ReactNode; action?: Reac
     </div>
   )
 }
-export function Poster({ m, reason }: { m: Movie; reason?: string }) {
+export function Poster({ m, reason, next }: { m: Movie; reason?: string; next?: Screening }) {
   const { d, save } = useApp()
   const saved = d.user?.watchlist.includes(m.id)
   return (
@@ -147,6 +160,11 @@ export function Poster({ m, reason }: { m: Movie; reason?: string }) {
       <a href={'#film/' + m.id}>
         <div className="cover">
           <img loading="lazy" alt="" src={poster(m)} />
+          {m.score > 0 && (
+            <span className="poster-score">
+              ★ <b>{m.score.toFixed(1)}</b>
+            </span>
+          )}
         </div>
         <h3>{m.title}</h3>
         <small>
@@ -157,6 +175,19 @@ export function Poster({ m, reason }: { m: Movie; reason?: string }) {
         </small>
         {reason && <p className="gold small">{reason}</p>}
       </a>
+      {next && (
+        <a
+          className="poster-next"
+          title={'Choose seats at ' + context(d, next).venue.name}
+          href={'#seats/' + next.id}
+        >
+          <Clock3 size={14} />
+          {dateKey(next.start) === dateKey(d.now)
+            ? 'Today'
+            : dateLabel(next.start).split(',')[0]} · {clock(next.start)}
+          <ArrowRight size={15} />
+        </a>
+      )}
       <button
         className={'save icon ' + (saved ? 'saved' : '')}
         aria-label={(saved ? 'Remove ' : 'Save ') + m.title}
@@ -177,10 +208,12 @@ export function Movies({
   shelf?: boolean
   reason?: (m: Movie) => string
 }) {
+  const { d } = useApp()
+  const next = useMemo(() => nextScreenings(d), [d])
   return movies.length ? (
     <div className={'posters ' + (shelf ? 'shelf' : '')}>
       {movies.map((m) => (
-        <Poster key={m.id} m={m} reason={reason?.(m)} />
+        <Poster key={m.id} m={m} next={next.get(m.id)} reason={reason?.(m)} />
       ))}
     </div>
   ) : (

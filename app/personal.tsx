@@ -162,7 +162,8 @@ function Profile() {
   )
 }
 function Journey() {
-  const { d } = useApp()
+  const { d, toast } = useApp()
+  const [year, changeYear] = useState('')
   const orders = d.orders.filter((o) => !o.cancelled)
   const visits = orders
     .filter((o) => o.used)
@@ -170,11 +171,59 @@ function Journey() {
       const s = d.shows.find((s) => s.id === o.show)!
       return { ...context(d, s), s, o }
     })
+  const years = [...new Set(visits.map((v) => dateKey(v.s.start).slice(0, 4)))].sort().reverse()
+  const selected = years.includes(year) ? year : years[0]
+  const annual = visits.filter((v) => dateKey(v.s.start).startsWith(selected))
   const top = (values: string[]) =>
     Object.entries(counts(values)).sort((a, b) => b[1] - a[1])[0]?.[0] || '—'
   return (
     <div className="stack">
       <h2>Cinema Journey</h2>
+      {annual.length > 0 && (
+        <div className="panel stack recap">
+          <div className="between wraprow">
+            <h3>My year in film</h3>
+            <select
+              aria-label="Recap year"
+              value={selected}
+              onChange={(e) => changeYear(e.target.value)}
+            >
+              {years.map((y) => (
+                <option key={y}>{y}</option>
+              ))}
+            </select>
+          </div>
+          <h2>
+            {annual.length} visits · {(annual.reduce((n, v) => n + v.movie.runtime, 0) / 60).toFixed(1)}{' '}
+            hours
+          </h2>
+          <div className="between wraprow">
+            <b>Top genre · {top(annual.map((v) => v.movie.genre))}</b>
+            <button
+              className="btn"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(
+                    'My VELORA year in film · ' +
+                      selected +
+                      ' · ' +
+                      annual.length +
+                      ' visits · ' +
+                      (annual.reduce((n, v) => n + v.movie.runtime, 0) / 60).toFixed(1) +
+                      ' hours · Top genre ' +
+                      top(annual.map((v) => v.movie.genre)),
+                  )
+                  toast('Recap copied without booking details')
+                } catch {
+                  toast('Could not copy. Select the recap text instead.')
+                }
+              }}
+            >
+              Copy recap
+            </button>
+          </div>
+        </div>
+      )}
       <div className="cards">
         {[
           ['Checked-in films', visits.length],
@@ -218,6 +267,11 @@ function History({ orders }: { orders: Booking[] }) {
   })
   return (
     <div className="stack">
+      {path === 'tickets' && (
+        <a className="link" href="/wallet/pass.html">
+          Offline wallet
+        </a>
+      )}
       {path !== 'account' && (
         <>
           <div className="row wraprow">
@@ -248,7 +302,7 @@ function History({ orders }: { orders: Booking[] }) {
           <a
             href={'#' + (path !== 'history' && state === 'Active' ? 'pass' : 'order') + '/' + b.id}
             key={b.id}
-            className="panel between wraprow"
+            className="panel between wraprow wallet-row"
           >
             <div className="row film-summary">
               <img src={poster(movie)} alt="" />
@@ -351,7 +405,8 @@ export function Account() {
           {d.plans.length ? (
             d.plans.map((p) => (
               <div className="panel between wraprow" key={p.id}>
-                <a href={'#together/' + p.id}>
+                <a href={(p.poll ? '#shared/' : '#together/') + p.id}>
+                  {p.poll ? 'Poll · ' : ''}
                   {p.filters.people} people · {dateLabel(p.filters.date)} · {money(p.filters.budget)}
                   <small>
                     Expires {dateLabel(p.expires)} at {clock(p.expires)}

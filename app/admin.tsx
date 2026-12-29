@@ -1,6 +1,23 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Camera, ChevronRight, Download, Plus, ScanLine } from 'lucide-react'
+import { hallSlot } from '../lib/planning'
+import {
+  LayoutDashboard,
+  Clapperboard,
+  MapPin,
+  Armchair,
+  CalendarDays,
+  Tags,
+  Ticket,
+  Users,
+  ChartColumn,
+  History,
+  Camera,
+  ChevronRight,
+  Download,
+  Plus,
+  ScanLine,
+} from 'lucide-react'
 import { api, useApp, Page, Empty, Select, Field, go, poster, schedule, message } from './shared'
 import {
   basePrices,
@@ -13,6 +30,7 @@ import {
   Hall,
   label,
   localDate,
+  minute,
   money,
   Movie,
   Prices,
@@ -38,6 +56,19 @@ const tabs: Record<string, string> = {
   verify: 'Verify tickets',
   reports: 'Reports',
   logs: 'Activity',
+}
+const sectionIcons: Record<string, typeof Camera> = {
+  overview: LayoutDashboard,
+  movies: Clapperboard,
+  cinemas: MapPin,
+  halls: Armchair,
+  showtimes: CalendarDays,
+  prices: Tags,
+  bookings: Ticket,
+  users: Users,
+  verify: ScanLine,
+  reports: ChartColumn,
+  logs: History,
 }
 export function Admin() {
   const { d, id, query } = useApp()
@@ -81,12 +112,16 @@ export function Admin() {
       }
     >
       <div className="admin-grid">
-        <nav className="stack subnav">
-          {Object.entries(tabs).map(([k, name]) => (
-            <a key={k} className={page === k ? 'active' : ''} href={'#admin/' + k}>
-              {name}
-            </a>
-          ))}
+        <nav className="stack subnav" aria-label="Staff workspace">
+          {Object.entries(tabs).map(([k, name]) => {
+            const Icon = sectionIcons[k]
+            return (
+              <a key={k} className={page === k ? 'active' : ''} href={'#admin/' + k}>
+                <Icon size={18} />
+                {name}
+              </a>
+            )
+          })}
         </nav>
         <div className="stack admin-content">
           {error ? (
@@ -589,8 +624,18 @@ function Programme({ data }: { data: StaffData }) {
     [mid, setMovie] = useState(query.get('movie') || films[0]?.id)
   const [p, set] = useState<Prices>(basePrices),
     [focus, select] = useState('')
+  const [time, startAt] = useState('18:30'),
+    [trailers, setTrailers] = useState('15'),
+    [clean, setClean] = useState('10')
   const shows = schedule(d).filter((s) => dateKey(s.start) === date && (!hall || hall === s.hall))
   const m = films.find((f) => f.id === mid)
+  const start = localDate(date, time)
+  const end = start + ((m?.runtime || 0) + Number(trailers)) * minute
+  const ready = end + Number(clean) * minute
+  const slot =
+    hall && m && Number.isFinite(start) && trailers && clean
+      ? hallSlot(d.shows, hall, start, (ready - start) / minute)
+      : null
   return (
     <>
       <div className="fields">
@@ -650,7 +695,13 @@ function Programme({ data }: { data: StaffData }) {
             />
             <label>
               Start (Sri Lanka)
-              <input name="time" type="time" required defaultValue="18:30" />
+              <input
+                name="time"
+                type="time"
+                required
+                value={time}
+                onChange={(e) => startAt(e.target.value)}
+              />
             </label>
             <label>
               Language
@@ -666,18 +717,85 @@ function Programme({ data }: { data: StaffData }) {
             </label>
             <label>
               Trailers (min)
-              <input name="trailers" type="number" min={0} max={60} defaultValue={15} required />
+              <input
+                name="trailers"
+                type="number"
+                min={0}
+                max={60}
+                value={trailers}
+                onChange={(e) => setTrailers(e.target.value)}
+                required
+              />
             </label>
             <label>
               Turnaround (min)
-              <input name="turnaround" type="number" min={0} max={90} defaultValue={10} required />
+              <input
+                name="turnaround"
+                type="number"
+                min={0}
+                max={90}
+                value={clean}
+                onChange={(e) => setClean(e.target.value)}
+                required
+              />
             </label>
           </div>
+          {slot && m && (
+            <section className="slot stack" aria-live="polite">
+              <div className="between wraprow">
+                <b>
+                  {m.title} · {time} – {clock(end)}
+                </b>
+                <b>
+                  Hall free {dateKey(ready) !== date ? dateLabel(ready) : ''} {clock(ready)}
+                </b>
+              </div>
+              <div className="timeline" aria-hidden="true">
+                {[+trailers, m.runtime, +clean].map((v, n) => (
+                  <span key={n} style={{ flex: v }} />
+                ))}
+              </div>
+              <small>
+                Trailers {trailers} min · Film {m.runtime} min · Cleaning {clean} min
+              </small>
+              {slot.conflicts.length > 0 ? (
+                <>
+                  <p className="error">
+                    Overlaps{' '}
+                    {slot.conflicts
+                      .map(
+                        (s) =>
+                          context(d, s).movie.title +
+                          ' (' +
+                          clock(s.start) +
+                          ' – ' +
+                          clock(s.end) +
+                          ')',
+                      )
+                      .join(', ')}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      setDate(dateKey(slot.free))
+                      startAt(clock(slot.free))
+                      select('')
+                    }}
+                  >
+                    Use next opening · {dateLabel(slot.free)} at {clock(slot.free)}
+                  </button>
+                </>
+              ) : (
+                <b className="clear-slot">No hall conflicts</b>
+              )}
+            </section>
+          )}
           <details>
-            <summary>Price book</summary>
+            <summary>Price book · Standard {money(p.Standard)}</summary>
             <PriceFields p={p} set={set} />
           </details>
-          <button className="btn primary" disabled={busy}>
+          <button className="btn primary" disabled={busy || !!slot?.conflicts.length}>
             Publish screening
           </button>
         </form>

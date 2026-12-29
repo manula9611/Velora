@@ -1,6 +1,9 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  House,
+  Compass,
+  CalendarDays,
   CheckCircle2,
   ChevronDown,
   Eye,
@@ -29,6 +32,7 @@ import {
   useRecent,
   poster,
 } from './shared'
+import { syncWallet } from './wallet'
 import { translate } from './i18n'
 import { Home, Explore, Film, Venues, SchedulePage, Mood, Together } from './discover'
 import { BookingFlow, SeatMap } from './booking'
@@ -62,7 +66,12 @@ function Header({ search }: { search: () => void }) {
   const [menu, setMenu] = useState(false)
   const u = d.user
   const links = nav.map(([url, text]) => (
-    <a href={'#' + url} key={url} className={path === url ? 'current' : ''}>
+    <a
+      href={'#' + url}
+      key={url}
+      aria-current={path === url ? 'page' : undefined}
+      className={path === url ? 'current' : ''}
+    >
       {t(text)}
     </a>
   ))
@@ -124,7 +133,10 @@ function Header({ search }: { search: () => void }) {
                 {u.admin && <a href="#admin">Cinema admin</a>}
                 <button
                   onClick={async () => {
-                    if (await act('auth/logout', {})) go('home')
+                    if (await act('auth/logout', {})) {
+                      syncWallet({ ...d, user: null })
+                      go('home')
+                    }
                   }}
                 >
                   {t('Sign out')}
@@ -137,6 +149,27 @@ function Header({ search }: { search: () => void }) {
         </Modal>
       )}
     </header>
+  )
+}
+function MobileDock() {
+  const { path, t } = useApp()
+  if (['seats', 'review', 'checkout', 'failed', 'admin'].includes(path)) return null
+  const items = [
+    ['home', 'Home', House],
+    ['explore', 'Explore', Compass],
+    ['showtimes', 'Book', CalendarDays],
+    ['tickets', 'Tickets', Ticket],
+    ['account', 'Profile', UserRound],
+  ] as const
+  return (
+    <nav aria-label="Mobile" className="dock">
+      {items.map(([url, label, Icon]) => (
+        <a key={url} href={'#' + url} aria-current={path === url ? 'page' : undefined}>
+          <Icon />
+          {t(label)}
+        </a>
+      ))}
+    </nav>
   )
 }
 function Auth({ close, done }: { close: () => void; done?: () => void }) {
@@ -413,6 +446,7 @@ export default function Cinema() {
       if (n === seq.current) {
         offset.current = data.now - Date.now()
         tick(data.now)
+        syncWallet(data)
         set(data)
         setOffline(false)
       }
@@ -551,7 +585,7 @@ export default function Cinema() {
           Resume checkout · {d.hold.seats.join(', ')} <Countdown end={d.hold.expires} />
         </a>
       )}
-      <main key={url}>
+      <main data-view={path} key={url}>
         <Screen />
       </main>
       <footer className="wrap between wraprow">
@@ -565,6 +599,7 @@ export default function Cinema() {
         </nav>
         <small>© VELORA · Sri Lanka</small>
       </footer>
+      <MobileDock />
       {auth && <Auth close={() => sign(null)} done={auth.done} />}
       {search && <QuickSearch close={() => find(false)} />}
       {notice && (

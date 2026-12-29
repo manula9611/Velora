@@ -16,11 +16,13 @@ import {
   quote,
   Screening,
   smartSeat,
+  seatOptions,
   validLayout,
   Plan,
   StaffData,
 } from '../lib/model'
-import { halls, programme, catalogue } from '../lib/seed'
+import { groupResults, hallSlot, nextScreenings } from '../lib/planning'
+import { venues, halls, programme, catalogue } from '../lib/seed'
 import { transaction } from '../lib/db'
 import { request, Payload } from '../lib/service'
 
@@ -42,6 +44,73 @@ const register = async (email: string) =>
 const login = async (email: string, password: string) =>
   (await request('auth/login', '', { email, password })).session!
 const shift = (start: number): Screening => ({ ...s, start, end: start + 125 * minute })
+const plan = {
+  people: 4,
+  children: 0,
+  budget: 4500,
+  date,
+  last: date,
+  from: '17:00',
+  until: '21:00',
+  venue: '',
+  movie: 'm0',
+}
+const data: Data = {
+  movies: films,
+  halls,
+  venues,
+  shows: [s],
+  now: localDate(date),
+  orders: [],
+  genres: [],
+  hold: null,
+  user: null,
+  plans: [],
+  sessions: 0,
+  demo: true,
+}
+test('Alternatives change just one limit, preserving cinema and group size', () => {
+  const limited = { ...plan, budget: 3999 }
+  const { results, alternatives } = groupResults(data, limited)
+  assert.equal(results.length, 0)
+  assert.deepEqual(alternatives[0].change, { key: 'budget', value: 4000, delta: 1 })
+  assert.equal(groupResults(data, { ...limited, from: '18:45' }).alternatives.length, 0)
+  assert.equal(groupResults(data, { ...plan, venues: ['v1', 'v2'] }).results.length, 0)
+  assert.deepEqual(groupResults(data, { ...plan, venues: ['v1', 'v0'] }).results[0].q.seats, block)
+  assert.equal(groupResults(data, { ...plan, from: '18:45' }).alternatives[0].change?.value, '18:30')
+  assert.equal(groupResults(data, { ...plan, until: '20:30' }).alternatives[0].change?.value, '20:35')
+  assert.equal(groupResults(data, { ...plan, until: '20:35' }).results.length, 1)
+})
+test('The nearest available screening ignores cancelled, full and past shows', () => {
+  const earlier = shift(s.start - minute)
+  assert.equal(nextScreenings({ ...data, shows: [s, earlier] }).get(s.movie)?.start, earlier.start)
+  assert.equal(
+    nextScreenings({
+      ...data,
+      shows: [
+        { ...s, cancelled: true },
+        { ...s, held: Array(h.cols * h.rows).fill('A1') },
+      ],
+    }).size,
+    0,
+  )
+  assert.equal(nextScreenings({ ...data, now: s.start }).size, 0)
+})
+test('Comparison offers separate blocks subject to the same budget and access rules', () => {
+  const options = seatOptions(h, s, 4, 4000)
+  const other = options.find((o) => o.seats.every((id) => !block.includes(id)))
+  assert.equal(other?.total, 4000)
+  assert.ok(seatOptions(h, s, 2, 4000, 0, 'Group', true).every((o) => o.seats.includes('A1')))
+  assert.equal(seatOptions(h, s, 4, 3999).length, 0)
+})
+test('Screening assistant skips chained conflicts and respects exact cleanup boundaries', () => {
+  const later = shift(s.end + 10 * minute)
+  assert.equal(hallSlot([s], h.id, later.start, 135).free, later.start)
+  assert.equal(hallSlot([later, s], h.id, s.start, 135).free, later.end + 10 * minute)
+  assert.equal(hallSlot([{ ...s, cancelled: true }], h.id, s.start, 135).free, s.start)
+  assert.equal(hallSlot([s], h.id, s.start - 135 * minute, 135).conflicts.length, 0)
+  assert.equal(hallSlot([s], h.id, s.start - 134 * minute, 135).conflicts.length, 1)
+})
 test('Reference finish includes trailers exactly once', () => {
   assert.equal(s.end - s.start, 125 * minute)
   assert.equal(finish(s), '20:35')
@@ -150,6 +219,35 @@ test('Server session, ownership, booking concurrency and operations', async (t) 
     await send('groups/revoke', a, { id: plan.id })
     await assert.rejects(request('groups/' + plan.id, '', {}, 'GET'), /expired or was revoked/)
   })
+  await t.test(
+    'Poll choices remain private, replaceable and revocable without holding inventory',
+    async () => {
+      const filters = { ...plan, movie: '', venues: ['v0', 'v1'] }
+      const state = await getState()
+      const options = groupResults(state, filters).results.map((r) => r.s.id)
+      assert.ok(options.length >= 2)
+      await assert.rejects(send('groups', a, { ...filters, options: [options[0], 'fake'] }))
+      const poll = await send<Plan>('groups', a, { ...filters, options })
+      const id = poll.id
+      const vote = (session: string, show: string) => send<Plan>('groups/vote', session, { id, show })
+      await assert.rejects(vote('', options[0]), /Sign in/)
+      await assert.rejects(vote(b, 'fake'))
+      await vote(a, options[0])
+      await vote(a, options[0])
+      await vote(b, options[0])
+      const moved = await vote(b, options[1])
+      assert.equal(moved.poll?.choice, options[1])
+      const publicView = (await request('groups/' + id, '', {}, 'GET')).result as Plan
+      assert.equal(publicView.poll?.choice, undefined)
+      assert.deepEqual(publicView.poll?.counts.slice(0, 2), [1, 1])
+      assert.equal('ballot' in publicView, false)
+      assert.equal('ballot' in (await getState(a)).plans[0], false)
+      assert.equal((await getState(a)).hold, null)
+      assert.equal((await vote(a, '')).poll?.counts[0], 0)
+      await send('groups/revoke', a, { id })
+      await assert.rejects(vote(b, options[0]), /expired or was revoked/)
+    },
+  )
   await t.test('Invalid pricing and missing groups do not claim seats', async () => {
     await assert.rejects(send('holds', a, { ...input, total: 1 }), /Prices changed/)
     await assert.rejects(send('holds', a, { ...input, seats: ['I1'] }), /complete pairs/)

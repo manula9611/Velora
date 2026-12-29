@@ -1,4 +1,5 @@
 'use client'
+import { groupResults, nextScreenings } from '../lib/planning'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
@@ -86,6 +87,38 @@ function rank(d: Data, m: Movie) {
             : 'Popular with viewers',
   }
 }
+function NextShow({ movie }: { movie: Movie }) {
+  const { d, t } = useApp()
+  const s = useMemo(() => nextScreenings(d).get(movie.id), [d, movie.id])
+  if (!s) return null
+  const { venue, hall } = context(d, s)
+  return (
+    <a className="quick-show" href={'#seats/' + s.id}>
+      <div className="between">
+        <span className="live-label">
+          <i /> {t('Next show')}
+        </span>
+        <span>{dateKey(s.start) === dateKey(d.now) ? t('Today') : dateLabel(s.start)}</span>
+      </div>
+      <div className="between">
+        <strong>
+          {clock(s.start)} <span>– {finish(s)}</span>
+        </strong>
+        <ArrowRight size={20} />
+      </div>
+      <div className="row">
+        <MapPin size={15} />
+        {venue.name} · {hall.name} · {s.format}
+      </div>
+      <div className="between">
+        <span>
+          {t('Standard')} · {money(s.prices.Standard)}
+        </span>
+        <b>{t('Choose seats')}</b>
+      </div>
+    </a>
+  )
+}
 function Feature({ movies }: { movies: Movie[] }) {
   const { d, save, t } = useApp()
   const [at, slide] = useState(0)
@@ -96,7 +129,7 @@ function Feature({ movies }: { movies: Movie[] }) {
       <img className="hero-img" src={wide(m)} key={m.id} alt="" fetchPriority="high" />
       <div className="wrap hero-content">
         <div className="feature-copy" key={m.id}>
-          <div className="kicker">Featured movie</div>
+          <div className="kicker">{t('Now showing')}</div>
           <h1>{m.title}</h1>
           <div className="meta row">
             <span className="rating">
@@ -113,13 +146,13 @@ function Feature({ movies }: { movies: Movie[] }) {
           </div>
           <p>{m.synopsis}</p>
           <div className="actions row">
-            <a className="btn primary" href={'#showtimes/' + m.id}>
+            <a className="btn primary" href={'#film/' + m.id}>
               <Ticket size={20} />
               {t('Book tickets')}
             </a>
-            <a className="btn glass" href={'#film/' + m.id}>
-              <Info size={19} />
-              {t('More info')}
+            <a className="btn glass" href={'#showtimes/' + m.id}>
+              <Clock3 size={19} />
+              {t('Showtimes')}
             </a>
             <button
               className="btn glass icon"
@@ -131,6 +164,7 @@ function Feature({ movies }: { movies: Movie[] }) {
             </button>
           </div>
         </div>
+        <NextShow movie={m} />
         <div className="between slider">
           <div className="dots row">
             {movies.map((film, i) => (
@@ -184,11 +218,17 @@ export function Home() {
       {!!films.length && <Feature movies={films.slice(0, 4)} />}
       <div className="wrap home">
         <div className="between shelfbar">
+          <h2>{t(['Now showing', 'Coming soon', 'For you'][tab])}</h2>
           <div className="tabs row">
             {['Now showing', 'Coming soon', 'For you'].map((name, i) => (
-              <button key={name} className={i === tab ? 'selected' : ''} onClick={() => set(i)}>
+              <button
+                key={name}
+                aria-pressed={i === tab}
+                className={i === tab ? 'selected' : ''}
+                onClick={() => set(i)}
+              >
                 {i === 2 && <Sparkles size={19} />}
-                {t(name)}
+                {t(i === 0 ? 'In cinemas' : name)}
               </button>
             ))}
           </div>
@@ -645,6 +685,16 @@ export function Film() {
               <small>{m.credits}</small>
             </details>
             <div className="row wraprow">
+              {m.status === 'showing' && (
+                <button
+                  className="btn primary"
+                  onClick={() => document.getElementById('times')?.scrollIntoView()}
+                >
+                  {' '}
+                  <Ticket />
+                  Showtimes
+                </button>
+              )}
               <button className="btn glass" onClick={() => save(m)}>
                 {saved ? <BookmarkCheck /> : <Bookmark />}
                 {saved ? 'Saved' : 'Watchlist'}
@@ -662,7 +712,7 @@ export function Film() {
           <Empty>Opens {dateLabel(m.release, true)}. Save to your watchlist for release alerts.</Empty>
         ) : (
           <>
-            <h2>Showtimes</h2>
+            <h2 id="times">Showtimes</h2>
             <Schedule movie={m.id} />
           </>
         )}
@@ -889,7 +939,7 @@ export function Mood() {
   )
 }
 export function Together() {
-  const { d, id, path, act, toast, login } = useApp()
+  const { d, id, path, act, toast, login, busy } = useApp()
   const initial = dateKey(d.now + (clock(d.now) >= '18:30' ? day : 0))
   const [f, set] = useRemember<Filters>('planner-' + id, {
     date: initial,
@@ -907,72 +957,101 @@ export function Together() {
     [error, fail] = useState('')
   useEffect(() => {
     if (!id) return
-    api<Plan>('groups/' + id)
-      .then((v) => {
-        load(v)
-        set(v.filters)
-      })
-      .catch((e) => fail(message(e)))
-  }, [id])
+    let live = true
+    async function fetchPlan(initial = false) {
+      try {
+        const value = await api<Plan>('groups/' + id)
+        if (live) {
+          load(value)
+          fail('')
+          if (initial) set(value.filters)
+        }
+      } catch (e) {
+        if (live) fail(message(e))
+      }
+    }
+    void fetchPlan(true)
+    const timer = shared
+      ? window.setInterval(() => {
+          if (!document.hidden) void fetchPlan()
+        }, 15000)
+      : undefined
+    return () => {
+      live = false
+      clearInterval(timer)
+    }
+  }, [id, shared, d.user?.id])
   function change(k: keyof Filters, v: string | number) {
     set({ ...f, [k]: v, ...(k === 'date' && v > f.last ? { last: String(v) } : {}) })
   }
-  const results = useMemo(
-    () =>
-      schedule(d)
-        .flatMap((s) => {
-          const { hall, venue, movie } = context(d, s)
-          if (
-            (f.venue && venue.id !== f.venue) ||
-            (f.movie && movie.id !== f.movie) ||
-            dateKey(s.start) < f.date ||
-            dateKey(s.start) > f.last ||
-            !fits(s, f.from, f.until)
-          )
-            return []
-          const q = smartSeat(hall, s, f.people, f.budget, f.children, 'Value')
-          return q ? [{ s, q, hall, venue, movie }] : []
-        })
-        .sort(
-          (a, b) =>
-            a.q.total - b.q.total ||
-            Number(b.movie.id === 'm0' && b.hall.id === 'v0h1') -
-              Number(a.movie.id === 'm0' && a.hall.id === 'v0h1') ||
-            a.s.start - b.s.start,
-        )
-        .slice(0, 3),
-    [d, f],
-  )
-  const save = async () => {
-    const saved = await act<Plan>('groups', f)
+  const { results, alternatives } = useMemo(() => groupResults(d, f), [d, f])
+  const chosen = f.venues || (f.venue ? [f.venue] : [])
+  const save = async (poll = false) => {
+    const saved = await act<Plan>('groups', poll ? { ...f, options: results.map((r) => r.s.id) } : f)
     if (saved) {
       load(saved)
       await copy('shared/' + saved.id, toast)
     }
   }
-  if (id && !plan)
+  const poll = shared ? plan?.poll : undefined
+  async function vote(show: string) {
+    const updated = await act<Plan>('groups/vote', { id, show })
+    if (updated) {
+      load(updated)
+      toast(show ? 'Vote saved' : 'Vote withdrawn')
+    }
+  }
+  if (id && (!plan || error))
     return (
       <Page title="Together">
-        <Empty>{error || 'Loading plan…'}</Empty>
+        <Empty>
+          {error || 'Loading plan…'}
+          {error && (
+            <button className="btn" onClick={() => location.reload()}>
+              Retry
+            </button>
+          )}
+        </Empty>
       </Page>
     )
   return (
     <Page
       title="Together"
-      eyebrow={shared ? 'Shared plan · Read only' : 'Plan a group visit'}
+      eyebrow={poll ? 'Shared poll' : shared ? 'Shared plan · Read only' : 'Plan a group visit'}
       actions={
         !shared && results.length ? (
-          <button className="btn" onClick={() => (d.user ? save() : login(save))}>
-            <Share2 />
-            Save & share
-          </button>
+          <div className="row wraprow">
+            <button
+              disabled={busy}
+              className="btn"
+              onClick={() => (d.user ? save() : login(() => save()))}
+            >
+              <Share2 />
+              Save & share
+            </button>
+            {results.length >= 2 && (
+              <button
+                disabled={busy}
+                className="btn primary"
+                onClick={() => (d.user ? save(true) : login(() => save(true)))}
+              >
+                Poll these {results.length} shows
+              </button>
+            )}
+          </div>
         ) : null
       }
     >
       {shared ? (
         <p>
           {f.people} guests · {money(f.budget)} budget · {dateLabel(f.date)} – {dateLabel(f.last)} ·{' '}
-          {f.from} – {f.until}
+          {f.from} – {f.until} ·{' '}
+          {chosen.length
+            ? branches(d)
+                .filter(([id]) => chosen.includes(id))
+                .map(([, name]) => name)
+                .join(', ')
+            : 'All cinemas'}
         </p>
       ) : (
         <div className="panel stack">
@@ -988,13 +1067,7 @@ export function Together() {
                 />
               </Field>
             ))}
-            <Select
-              label="Cinema"
-              value={f.venue}
-              all="All cinemas"
-              options={branches(d)}
-              on={(v) => change('venue', v)}
-            />
+
             <Select
               label="Movie"
               value={f.movie}
@@ -1015,26 +1088,110 @@ export function Together() {
               </Field>
             ))}
           </div>
+          <div className="row wraprow locations" role="group" aria-label="Cinemas">
+            <MapPin size={18} />
+            {[['', 'All cinemas'], ...branches(d)].map(([vid, name]) => {
+              const selected = vid ? chosen.includes(vid) : !chosen.length
+              return (
+                <button
+                  key={vid}
+                  className={'chip ' + (selected ? 'active' : '')}
+                  aria-pressed={selected}
+                  onClick={() =>
+                    set({
+                      ...f,
+                      venue: '',
+                      venues: !vid ? [] : selected ? chosen.filter((x) => x !== vid) : [...chosen, vid],
+                    })
+                  }
+                >
+                  {name}
+                </button>
+              )
+            })}
+          </div>
           <small>
-            Links share your filters for 48 hours. Revoke them in your account. Plans do not reserve
-            seats.
+            Share your filters or create a poll of the shows below. Links expire after 48 hours and can
+            be revoked in your account. Votes do not reserve seats.
           </small>
         </div>
       )}
       {plan && !shared && (
         <div className="between panel wraprow">
           <a className="link" href={'#shared/' + plan.id}>
-            Open saved plan
+            {plan.poll ? 'Open poll' : 'Open saved plan'}
           </a>
           <button className="btn" onClick={() => copy('shared/' + plan.id, toast)}>
             Copy link
           </button>
         </div>
       )}
-      <h2>Seats together</h2>
-      <div className="cards">
+      {poll && (
+        <section className="panel stack">
+          <h2>Choose a show</h2>
+          <small>
+            One vote per signed-in account. Only totals are shared. Voting does not hold seats. Closes{' '}
+            {dateLabel(plan!.expires)} at {clock(plan!.expires)}.
+          </small>
+          {poll.options.map((key, n) => {
+            const s = d.shows.find((v) => v.id === key)
+            const option = s && groupResults({ ...d, shows: [s] }, f).results[0]
+            const mine = poll.choice === key
+            return (
+              <div className="between wraprow poll-entry" key={key}>
+                <div>
+                  <b>
+                    {s
+                      ? context(d, s).movie.title + ' · ' + context(d, s).venue.name
+                      : 'Show unavailable'}
+                  </b>
+                  {s && (
+                    <small>
+                      {dateLabel(s.start)} · {clock(s.start)} – {finish(s)} ·{' '}
+                      {option ? money(option.q.total) : 'No longer available'}
+                    </small>
+                  )}
+                  <small>
+                    {poll.counts[n]} {poll.counts[n] === 1 ? 'vote' : 'votes'}
+                    {mine ? ' · Your choice' : ''}
+                  </small>
+                </div>
+                <div className="row wraprow">
+                  {option && (
+                    <a
+                      className="link"
+                      href={
+                        '#seats/' +
+                        key +
+                        '?party=' +
+                        f.people +
+                        '&children=' +
+                        f.children +
+                        '&budget=' +
+                        f.budget
+                      }
+                    >
+                      Review seats
+                    </a>
+                  )}
+                  <button
+                    className={'btn ' + (mine ? '' : 'primary')}
+                    disabled={busy || (!option && !mine)}
+                    onClick={() => (d.user ? vote(mine ? '' : key) : login(() => vote(key)))}
+                  >
+                    {mine ? 'Withdraw' : 'Vote'}
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </section>
+      )}
+      <h2>{poll ? 'Current matches' : 'Seats together'}</h2>
+      <div className="cards group-matches">
         {results.map(({ s, movie, venue, hall, q }) => (
           <article className="panel stack" key={s.id}>
+            <img className="match-art" src={wide(movie)} alt="" />
             <div className="film-summary row">
               <img src={poster(movie)} alt="" />
               <div>
@@ -1078,18 +1235,45 @@ export function Together() {
           </article>
         ))}
       </div>
-      {!results.length && (
-        <Empty
-          action={
-            !shared && (
-              <button className="btn" onClick={() => change('from', '')}>
-                Try earlier shows
-              </button>
-            )
-          }
-        >
-          No single row fits your group within these limits. Try another time or date.
-        </Empty>
+      {!results.length && !shared && alternatives.length > 0 ? (
+        <section className="stack panel">
+          <h3>Change one limit to sit together</h3>
+          <small>These are the smallest changes for each limit. Choose one to update your plan.</small>
+          {alternatives.map(
+            ({ s, q, movie, venue, change: option }) =>
+              option && (
+                <div className="between wraprow suggestion" key={s.id}>
+                  <div>
+                    <b>
+                      {movie.title} · {venue.name}
+                    </b>
+                    <small>
+                      {dateLabel(s.start)} · {clock(s.start)} – {finish(s)} · {money(q.total)}
+                    </small>
+                  </div>
+                  <button className="btn" onClick={() => change(option.key, option.value)}>
+                    {option.key === 'budget' ? 'Budget' : option.key === 'from' ? 'Start' : 'Finish'} ·{' '}
+                    {option.key === 'budget' ? money(f.budget) : f[option.key]} →{' '}
+                    {option.key === 'budget' ? money(+option.value) : option.value}
+                  </button>
+                </div>
+              ),
+          )}
+        </section>
+      ) : (
+        !results.length && (
+          <Empty
+            action={
+              !shared && (
+                <button className="btn" onClick={() => change('from', '')}>
+                  Try earlier shows
+                </button>
+              )
+            }
+          >
+            No single row fits your group within these limits. Try another time or date.
+          </Empty>
+        )
       )}
     </Page>
   )

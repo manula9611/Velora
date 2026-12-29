@@ -81,11 +81,17 @@ export type Filters = {
   from: string
   until: string
   venue: string
+  venues?: string[]
   date: string
   last: string
   movie: string
 }
-export type Plan = { id: string; expires: number; filters: Filters }
+export type Plan = {
+  id: string
+  expires: number
+  filters: Filters
+  poll?: { options: string[]; counts: number[]; choice?: string }
+}
 export type User = {
   id: string
   name: string
@@ -244,7 +250,7 @@ export function quote(h: Hall, p: Prices, ids: string[], children = 0): Quote | 
   return { seats, children, lines, total: lines.reduce((t, l) => t + l.price, 0) }
 }
 export type Mode = 'Best overall' | 'Best view' | 'Value' | 'Aisle' | 'Group'
-export function smartSeat(
+export function seatOptions(
   h: Hall,
   s: Screening,
   n: number,
@@ -255,7 +261,7 @@ export function smartSeat(
 ) {
   const blocks: (Quote & { score: number; reason: string })[] = []
   const taken = new Set([...s.sold, ...s.held])
-  if (!Number.isInteger(n) || n < 1 || n > h.cols) return null
+  if (!Number.isInteger(n) || n < 1 || n > h.cols) return []
   for (let r = 0; r < h.rows; r++)
     for (let c = 1; c <= h.cols - n + 1; c++) {
       if (h.aisles.some((a) => a >= c && a < c + n - 1)) continue
@@ -286,15 +292,16 @@ export function smartSeat(
         .join(' · ')
       blocks.push({ ...q, score, reason })
     }
-  return (
-    blocks.sort(
-      (a, b) =>
-        (mode === 'Value' ? a.total - b.total : 0) ||
-        b.score - a.score ||
-        a.total - b.total ||
-        a.seats[0].localeCompare(b.seats[0]),
-    )[0] ?? null
+  return blocks.sort(
+    (a, b) =>
+      (mode === 'Value' ? a.total - b.total : 0) ||
+      b.score - a.score ||
+      a.total - b.total ||
+      a.seats[0].localeCompare(b.seats[0]),
   )
+}
+export function smartSeat(...args: Parameters<typeof seatOptions>) {
+  return seatOptions(...args).at(0) ?? null
 }
 export function status(b: Booking, s: Screening, now = Date.now()) {
   return b.cancelled ? 'Cancelled' : b.used ? 'Checked in' : s.end <= now ? 'Expired' : 'Active'

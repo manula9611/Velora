@@ -1,4 +1,5 @@
 'use client'
+import { keepPass } from './wallet'
 import { useState, useEffect, useRef } from 'react'
 import {
   ArrowRight,
@@ -33,12 +34,27 @@ import {
   quote,
   range,
   rowOf,
+  finish,
+  seatOptions,
   smartSeat,
   status,
   tier,
   tiers,
 } from '../lib/model'
-import { Page, useApp, go, Empty, Field, Select, poster, Countdown, message, api } from './shared'
+import {
+  wide,
+  Modal,
+  Page,
+  useApp,
+  go,
+  Empty,
+  Field,
+  Select,
+  poster,
+  Countdown,
+  message,
+  api,
+} from './shared'
 
 function Summary({ q }: { q: Quote }) {
   return (
@@ -56,6 +72,22 @@ function Summary({ q }: { q: Quote }) {
         <strong>{money(q.total)}</strong>
       </div>
     </div>
+  )
+}
+function Steps({ at }: { at: number }) {
+  return (
+    <ol className="steps" aria-label="Booking progress">
+      {['Seats', 'Review', 'Payment'].map((name, index) => (
+        <li
+          key={name}
+          aria-current={index === at ? 'step' : undefined}
+          className={index <= at ? 'reached' : ''}
+        >
+          <b>{index < at ? <Check size={15} /> : index + 1}</b>
+          {name}
+        </li>
+      ))}
+    </ol>
   )
 }
 export function SeatMap() {
@@ -77,6 +109,7 @@ export function SeatMap() {
   const [zoom, scale] = useState(1),
     [list, display] = useState(false),
     [info, hint] = useState(''),
+    [compare, setCompare] = useState(false),
     [preview, show] = useState(false)
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -101,7 +134,10 @@ export function SeatMap() {
   const blocked = ids.some((id) => s.sold.includes(id) || s.held.includes(id))
   const q = quote(hall, s.prices, ids, kids)
   const max = budget === '' ? Infinity : Number(budget)
-  const suggested = smartSeat(hall, s, party, max, kids, mode, accessible)
+  const options = seatOptions(hall, s, party, max, kids, mode, accessible)
+  const suggested = options.at(0)
+  const alternative = options.find((q) => !q.seats.some((id) => suggested?.seats.includes(id)))
+  const choices = alternative ? [suggested!, alternative] : suggested ? [suggested] : []
   const selection = quote(hall, s.prices, ids, 0)
   const error = blocked
     ? 'Availability changed. Clear your selection and try another block.'
@@ -209,7 +245,7 @@ export function SeatMap() {
       actions={
         <div className="stack small-gap">
           <strong>
-            {dateLabel(s.start)} · {clock(s.start)}
+            {dateLabel(s.start)} · {clock(s.start)} – {finish(s)}
           </strong>
           <small>
             {s.format} · {s.language}
@@ -217,6 +253,58 @@ export function SeatMap() {
         </div>
       }
     >
+      <Steps at={0} />
+      {compare && (
+        <Modal title="Compare seats" close={() => setCompare(false)}>
+          <small>
+            Estimated position in {hall.name}. Each dot represents a seat. Prices include your whole
+            group.
+          </small>
+          {choices.map((option, index) => {
+            const centre = (colOf(option.seats[0]) + colOf(option.seats.at(-1)!)) / 2
+            const offset = Math.abs(centre - (hall.cols + 1) / 2)
+            return (
+              <section key={option.seats.join()} className="view-option stack">
+                <div className="between">
+                  <b>{index ? 'Alternative' : 'SmartSeat pick'}</b>
+                  <strong className="gold">{money(option.total)}</strong>
+                </div>
+                <div
+                  className="view-grid"
+                  aria-hidden="true"
+                  style={{ gridTemplateColumns: 'repeat(' + hall.cols + ', 1fr)' }}
+                >
+                  {range(hall.rows * hall.cols).map((n) => (
+                    <i
+                      className={
+                        option.seats.includes(label(Math.floor(n / hall.cols), (n % hall.cols) + 1))
+                          ? 'lit'
+                          : ''
+                      }
+                      key={n}
+                    />
+                  ))}
+                </div>
+                <small>
+                  {tier(hall, option.seats[0])} · Row {rowOf(option.seats[0]) + 1} of {hall.rows} ·{' '}
+                  {offset ? offset + ' seats off centre' : 'Centred'}
+                </small>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    set(option.seats)
+                    hint(option.reason)
+                    setCompare(false)
+                  }}
+                >
+                  Select {option.seats.join(', ')}
+                </button>
+              </section>
+            )
+          })}
+          {choices.length < 2 && <p>No second separate block meets these preferences.</p>}
+        </Modal>
+      )}
       <div className="booking-grid">
         <div className="stack">
           <details
@@ -285,6 +373,22 @@ export function SeatMap() {
             </div>
           </details>
           <div className="panel stack map-panel">
+            <div className="between wraprow smart-strip">
+              <div>
+                <b className="row">
+                  <Sparkles size={17} />
+                  SmartSeat
+                </b>
+                <small>
+                  {suggested
+                    ? suggested.seats.join(' · ') + ' / ' + money(suggested.total)
+                    : 'Try different preferences'}
+                </small>
+              </div>
+              <button className="btn" onClick={() => setCompare(true)} disabled={!suggested}>
+                Compare seats
+              </button>
+            </div>
             <div className="between">
               <button className="link" onClick={() => display(!list)}>
                 {list ? 'Show seat map' : 'Show seat list'}
@@ -312,7 +416,7 @@ export function SeatMap() {
             <div className="map-scroll" ref={scroller}>
               <div
                 className={list ? 'seat-list' : 'seat-map'}
-                style={{ '--size': Math.round(34 * zoom) + 'px' } as React.CSSProperties}
+                style={{ '--size': Math.round(40 * zoom) + 'px' } as React.CSSProperties}
               >
                 {!list && <div className="screen">Screen</div>}
                 {range(hall.rows).map((r) => (
@@ -370,6 +474,7 @@ export function SeatMap() {
           </div>
         </div>
         <aside className="panel stack seat-summary" aria-live="polite">
+          <ScreeningInfo show={s.id} />
           <div className="between">
             <h3>
               {ids.length} {ids.length === 1 ? 'seat' : 'seats'} selected
@@ -443,7 +548,7 @@ function ScreeningInfo({ show }: { show: string }) {
           {venue.name} · {hall.name} · {s.format} · {s.language}
         </p>
         <small>
-          {dateLabel(s.start, true)} · {clock(s.start)}
+          {dateLabel(s.start, true)} · {clock(s.start)} – {finish(s)}
         </small>
       </div>
     </div>
@@ -519,10 +624,11 @@ export function BookingFlow() {
     <Page
       title={checkout ? 'Simulated checkout' : 'Review booking'}
       narrow
-      eyebrow={checkout ? 'Step 3 of 3' : 'Step 2 of 3'}
+      eyebrow="VELORA tickets"
       actions={<Countdown end={h.expires} />}
     >
-      <div className="panel stack">
+      <Steps at={checkout ? 2 : 1} />
+      <div className="panel stack receipt">
         <ScreeningInfo show={h.show} />
         <Summary q={h} />
         {checkout ? (
@@ -584,7 +690,7 @@ export function BookingFlow() {
   )
 }
 function TicketView({ booking: b }: { booking: Booking }) {
-  const { d, path, act, now, toast, busy } = useApp()
+  const { d, path, act, now, toast, busy, refresh } = useApp()
   const [qr, render] = useState('')
   const s = d.shows.find((s) => s.id === b.show)!
   const { movie: m, hall, venue } = context(d, s)
@@ -666,6 +772,7 @@ function TicketView({ booking: b }: { booking: Booking }) {
       actions={confirmed ? <CheckCircle2 className="gold" size={34} /> : null}
     >
       <div className="panel pass stack">
+        <img src={wide(m)} alt="" className="pass-art" />
         <div className="between">
           <b className="gold">VELORA / CinemaPass</b>
           <span className="tag">{state}</span>
@@ -715,6 +822,34 @@ function TicketView({ booking: b }: { booking: Booking }) {
           </>
         )}
       </div>
+      {active && (
+        <details className="panel">
+          <summary>Offline CinemaPass</summary>
+          <p>
+            Save this pass only on a personal device. Anyone using this browser can see it offline. Sign
+            out here to clear saved passes. Staff still verify admission online.
+          </p>
+          <div className="row wraprow">
+            <button
+              className="btn"
+              disabled={!qr}
+              onClick={async () => {
+                try {
+                  await keepPass(refresh, b, qr)
+                  toast('Saved on this device. Bookmark the offline wallet.')
+                } catch {
+                  toast('Offline storage unavailable. Download the PDF instead.')
+                }
+              }}
+            >
+              Save offline
+            </button>
+            <a className="link" href="/wallet/pass.html">
+              Open offline wallet
+            </a>
+          </div>
+        </details>
+      )}
       {path === 'order' ? (
         <div className="panel stack">
           <Summary q={b} />

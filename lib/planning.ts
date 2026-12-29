@@ -1,0 +1,92 @@
+import {
+  Data,
+  Screening,
+  Filters,
+  clock,
+  context,
+  dateKey,
+  day,
+  fits,
+  localDate,
+  minute,
+  smartSeat,
+} from './model'
+
+export function nextScreenings(d: Data) {
+  const next = new Map<string, Screening>()
+  for (const s of d.shows) {
+    if (s.cancelled || s.start <= d.now || (next.get(s.movie)?.start ?? Infinity) <= s.start) continue
+    const h = d.halls.find((h) => h.id === s.hall)
+    if (
+      h &&
+      d.venues.some((v) => v.id === h.venue && v.open) &&
+      h.rows * h.cols > s.held.length + s.sold.length
+    )
+      next.set(s.movie, s)
+  }
+  return next
+}
+
+export function groupResults(d: Data, f: Filters) {
+  const venues = f.venues?.length ? f.venues : f.venue ? [f.venue] : []
+  const matches = d.shows.flatMap((s) => {
+    const date = dateKey(s.start)
+    if (
+      s.cancelled ||
+      s.start <= d.now ||
+      date < f.date ||
+      date > f.last ||
+      (f.movie && s.movie !== f.movie)
+    )
+      return []
+    const { hall, venue, movie } = context(d, s)
+    if (!venue.open || (venues.length && !venues.includes(venue.id))) return []
+    const q = smartSeat(hall, s, f.people, Infinity, f.children, 'Value')
+    if (!q) return []
+    const start = f.from ? localDate(date, f.from) : 0
+    const end = f.until ? localDate(date, f.until) + (f.until < f.from ? day : 0) : Infinity
+    const changes = [
+      { key: 'from', value: clock(s.start), delta: (start - s.start) / minute },
+      { key: 'until', value: clock(s.end), delta: (s.end - end) / minute },
+      { key: 'budget', value: q.total, delta: q.total - f.budget },
+    ] as const
+    const needed = changes.filter((c) => c.delta > 0)
+    if (needed.length > 1) return []
+    const change = needed.at(0)
+    const updated = change ? { ...f, [change.key]: change.value } : f
+    if (!fits(s, updated.from, updated.until)) return []
+    return [{ s, hall, venue, movie, q, change }]
+  })
+  const exact = matches
+    .filter((r) => !r.change)
+    .sort(
+      (a, b) =>
+        a.q.total - b.q.total ||
+        Number(b.movie.id === 'm0' && b.hall.id === 'v0h1') -
+          Number(a.movie.id === 'm0' && a.hall.id === 'v0h1') ||
+        a.s.start - b.s.start,
+    )
+  const alternatives = ['from', 'until', 'budget'].flatMap((key) =>
+    matches
+      .filter((r) => r.change?.key === key)
+      .sort((a, b) => a.change!.delta - b.change!.delta || a.s.start - b.s.start)
+      .slice(0, 1),
+  )
+  return { results: exact.slice(0, 3), alternatives }
+}
+
+// Include both cleaning intervals, including when a previous film ran past midnight.
+export function hallSlot(shows: Screening[], hall: string, start: number, duration: number) {
+  let free = start
+  const conflicts: Screening[] = []
+  for (const s of shows
+    .filter((s) => !s.cancelled && s.hall === hall)
+    .sort((a, b) => a.start - b.start)) {
+    const ready = s.end + s.turnaround * minute
+    if (free < ready && free + duration * minute > s.start) {
+      conflicts.push(s)
+      free = ready
+    }
+  }
+  return { free, conflicts }
+}

@@ -11,6 +11,8 @@ import {
   transaction,
   update,
 } from './db'
+import { createHash } from 'node:crypto'
+import { groupResults } from './planning'
 import { ref, token } from './seed'
 import {
   Booking,
@@ -88,6 +90,25 @@ async function current(db: DB, sid: string): Promise<User | null> {
   }
   return u
 }
+// Only the aggregate and the current voter's choice may leave the server.
+type StoredPlan = Omit<Plan, 'poll'> & { ballot?: { options: string[]; votes: Record<string, string> } }
+function voter(plan: string, uid: string) {
+  return createHash('sha256')
+    .update(plan + ':' + uid)
+    .digest('hex')
+}
+function publicPlan({ id, expires, filters, ballot }: StoredPlan, uid: string): Plan {
+  const result: Plan = { id, expires, filters }
+  if (ballot) {
+    const { options, votes } = ballot
+    result.poll = {
+      options,
+      counts: options.map((s) => Object.values(votes).filter((v) => v === s).length),
+      choice: uid ? votes[voter(id, uid)] : undefined,
+    }
+  }
+  return result
+}
 async function state(db: DB, user: User | null, now: number): Promise<Data> {
   const uid = user?.id || ''
   const orders = await list<Booking>(db, 'bookings', 'WHERE owner=?', uid)
@@ -116,7 +137,7 @@ async function state(db: DB, user: User | null, now: number): Promise<Data> {
     venues: await list<Venue>(db, 'venues'),
     halls: await list<Hall>(db, 'halls'),
     hold: (await list<Hold>(db, 'holds', 'WHERE owner=?', uid))[0] || null,
-    plans: await list<Plan>(db, 'plans', 'WHERE owner=?', uid),
+    plans: (await list<StoredPlan>(db, 'plans', 'WHERE owner=?', uid)).map((p) => publicPlan(p, uid)),
     sessions: (await db('SELECT id FROM sessions WHERE owner=?', uid)).length,
   }
 }
@@ -283,6 +304,9 @@ function planFilters(p: Payload): Filters {
     date: date(p.date),
     last: date(p.last),
     venue: str(p.venue, 64, 0),
+    ...(Array.isArray(p.venues) && p.venues.length
+      ? { venues: p.venues.slice(0, 32).map((v) => str(v, 64)) }
+      : {}),
     movie: str(p.movie, 64, 0),
   }
 }
@@ -300,9 +324,45 @@ async function actions(db: DB, action: string, u: User, p: Payload, sid: string,
       return true
     }
     case 'groups': {
-      const plan: Plan = { id: token(), filters: planFilters(p), expires: now + 2 * day }
+      const plan: StoredPlan = { id: token(), filters: planFilters(p), expires: now + 2 * day }
+      if (p.options !== undefined) {
+        const options = [...new Set(values(p.options, 3))]
+        check(options.length >= 2, 'Pick two or three different shows.')
+        const data = await state(db, null, now)
+        const eligible = groupResults(
+          { ...data, shows: data.shows.filter((s) => options.includes(s.id)) },
+          plan.filters,
+        )
+        check(
+          eligible.results.length === options.length,
+          'Availability changed. Refresh the shortlist.',
+          409,
+        )
+        plan.ballot = { options, votes: {} }
+      }
       await db('INSERT INTO plans VALUES (?,?,?,?)', plan.id, u.id, JSON.stringify(plan), plan.expires)
-      return plan
+      return publicPlan(plan, u.id)
+    }
+    case 'groups/vote': {
+      const plan = await get<StoredPlan>(db, 'plans', str(p.id, 64))
+      check(plan?.ballot, 'This poll expired or was revoked.', 404)
+      const { options, votes } = plan.ballot
+      const uid = voter(plan.id, u.id)
+      if (p.show === '') delete votes[uid]
+      else {
+        const show = oneOf(p.show, options)
+        const data = await state(db, null, now)
+        check(
+          groupResults({ ...data, shows: data.shows.filter((s) => s.id === show) }, plan.filters)
+            .results.length,
+          'This show no longer fits the plan.',
+          409,
+        )
+        check(votes[uid] || Object.keys(votes).length < 100, 'The poll is full.')
+        votes[uid] = show
+      }
+      await update(db, 'plans', plan)
+      return publicPlan(plan, u.id)
     }
     case 'groups/revoke':
       await db('DELETE FROM plans WHERE owner=? AND id=?', u.id, str(p.id))
@@ -352,9 +412,9 @@ export function request(
     if (method === 'GET') {
       if (action === 'state') return { result: await state(db, u, now) }
       if (action.startsWith('groups/')) {
-        const plan = await get<Plan>(db, 'plans', action.slice(7))
+        const plan = await get<StoredPlan>(db, 'plans', action.slice(7))
         check(plan, 'This plan expired or was revoked.', 404)
-        return { result: plan }
+        return { result: publicPlan(plan, u?.id || '') }
       }
       check(action === 'admin/overview', 'Unknown endpoint.', 404)
     } else {
