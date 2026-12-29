@@ -43,6 +43,19 @@ fs.mkdirSync(out, { recursive: true })
           await p.setViewportSize({ width, height: width > 768 ? 960 : 844 })
           if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth))
             errors.push(code + ' ' + route + ' overflow ' + width)
+          if (route === 'seat-preview') {
+            const [close, back, next] = await p
+              .locator('dialog .icon')
+              .evaluateAll((buttons) =>
+                buttons.map((button) => button.getBoundingClientRect().toJSON()),
+              )
+            for (const box of [back, next, close]) {
+              assert.ok(box.width >= 44 && box.height >= 44, code + ' tap target at ' + width)
+              assert.ok(box.left >= 0 && box.right <= width)
+            }
+            assert.ok(Math.abs(back.top - next.top) < 1 && back.right < next.left)
+            assert.ok(close.left >= next.left - 1)
+          }
           if (snap && [390, 1440].includes(width)) {
             await p.waitForTimeout(310)
             await p.screenshot({
@@ -79,6 +92,10 @@ fs.mkdirSync(out, { recursive: true })
       await p.locator('.group-matches .primary').first().click()
       await p.waitForSelector('.seat-map')
       await inspect('seats', true)
+      await p.locator('.seat-tools button').click()
+      await p.waitForSelector('.seat-theatre')
+      await inspect('seat-preview', true)
+      await p.keyboard.press('Escape')
       await p.locator('.seat-summary .primary').click()
       await p.locator('dialog .demo button').first().click()
       await p.waitForSelector('main[data-view=review] .primary')

@@ -458,6 +458,17 @@ dialog:has(.seat-theatre) {
   width: 100%;
   height: auto;
 }
+dialog > div > .between:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+}
+.seat-navigation {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+}
 .seat-caption {
   text-align: center;
 }

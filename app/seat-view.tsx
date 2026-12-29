@@ -130,7 +130,7 @@ export function SeatView({
           ))}
         </svg>
       </div>
-      <div className="between">
+      <div className="seat-navigation">
         <button
           aria-label={tr('Previous seat')}
           className="circle icon"
