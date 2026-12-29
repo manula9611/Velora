@@ -1,0 +1,73 @@
+# VELORA
+
+A working cinema booking demo for Sri Lanka. Explore fictional films, find adjacent seats within a group budget, simulate checkout and verify a QR ticket at the door.
+
+![VELORA home](docs/home.png)
+
+## Run locally
+
+Use Node.js 24 and npm. Start from the folder containing `package.json`.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [VELORA](http://127.0.0.1:3000/). The first API request creates and seeds `data/velora.sqlite`. You can close the browser or restart the app without losing your bookings. To run the optimized build use `npm run build` followed by `npm start`. Both commands that start a server bind to the local machine by default.
+
+## Try a complete booking
+
+1. Open [Together](http://127.0.0.1:3000/#together). The default group has four guests, LKR 4,500 and a 21:00 deadline. A fresh demo offers Nightfall at 18:30 in Gampaha Hall 2. If the show has started, choose tomorrow.
+2. Select **Review seats**. The recommended F7 through F10 cost LKR 4,000. The screening ends at 20:35, including trailers. If seats have sold, choose a different day or block.
+3. Select **Review selection** and sign in with the demo customer button. The server holds the block for up to five minutes.
+4. Open the same screening in a private window. The clock icons indicate held seats. Return to the first window, continue to checkout and try **Decline**, then **Retry payment** and **Success**.
+5. Download the CinemaPass PDF or copy the reference. Visit [Staff](http://127.0.0.1:3000/#admin/verify) in the private window, sign in as demo admin and verify the reference. Confirm check-in once. Verifying again returns *Already used*.
+6. Return to [History](http://127.0.0.1:3000/#history) in the customer window. A checked-in visit can be rated and counts toward Cinema Journey. An unused future booking can be cancelled.
+
+## Local demo sign-in
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Customer | demo@velora.test | Movies27! |
+| Administrator | admin@velora.test | Cinema27! |
+
+These sample accounts are shared by people using the same demo database. Use fictional data only. Anyone with demo administrator access can read and change operational records. No money moves and the cinema tickets have no real-world admission value.
+
+## Main views
+
+The app uses hash navigation, tabs and dialogs to group the 40 planned views.
+
+| Area | Entry points |
+| --- | --- |
+| Discovery | [Home](http://127.0.0.1:3000/), [Explore](http://127.0.0.1:3000/#explore), [Coming soon](http://127.0.0.1:3000/#soon), [Cinemas](http://127.0.0.1:3000/#cinemas), [Showtimes](http://127.0.0.1:3000/#showtimes), [MoodMatch](http://127.0.0.1:3000/#mood), [Together](http://127.0.0.1:3000/#together) |
+| Account and help | Sign-in and registration dialogs, [Help](http://127.0.0.1:3000/#help), [About](http://127.0.0.1:3000/#about), [Privacy](http://127.0.0.1:3000/#privacy) |
+| Booking | Choose a showtime to access the seat map, review, payment, confirmation, recovery and pass |
+| Personal | [Account](http://127.0.0.1:3000/#account), [Tickets](http://127.0.0.1:3000/#tickets), [History](http://127.0.0.1:3000/#history), [Watchlist](http://127.0.0.1:3000/#watchlist), [Journey](http://127.0.0.1:3000/#journey), [Profile](http://127.0.0.1:3000/#profile) |
+| Staff | [Admin](http://127.0.0.1:3000/#admin), movie editor, genres, branches, hall versions, scheduling, pricing, bookings, users, verification, reports, activity |
+
+## Configuration
+
+- SQLite is the default for a single local instance. To try a second dataset set `VELORA_SQLITE` to a fresh path in an existing folder before starting. The original database remains untouched.
+- For PostgreSQL, put a private connection string in `DATABASE_URL` using a local `.env.local` based on `.env.example`. The database user must be able to create tables and indexes. Use a dedicated empty database. This seeds a separate demo. There is no automatic migration of SQLite data.
+- Set **both** `VELORA_ADMIN_PASSWORD` and `VELORA_DEMO_PASSWORD` before the first run on a new database to replace the public test passwords and hide the shortcuts. Changing environment values later does not rotate credentials on an existing database. Use Profile to change a password.
+- Camera scanning requires browser permission and a secure context such as localhost or HTTPS. Reference entry works without a camera.
+- Use a Node runtime with persistent PostgreSQL for a hosted trial. Configure the secrets before the first request, use HTTPS, run the production build, then verify server restarts, simultaneous holds and duplicate admission on the actual host. Production runs on Vercel with Firebase email/password authentication and Firebase SQL Connect for PostgreSQL. Sample logins are disabled there. The Vercel production identity uses short-lived Google credentials. Set VELORA_ADMIN_UID to the Firebase UID of a trusted staff member and redeploy to enable staff access.
+
+## Development and checks
+
+| Command | Purpose |
+| --- | --- |
+| `npm run check` | Strict TypeScript check |
+| `npm test` | Domain and transaction tests in an isolated in-memory SQLite database |
+| `npm run build` | Production build |
+| `npm run test:browser` | After building, launch a disposable production server on port 3110 and exercise two browser sessions. Requires Microsoft Edge. Screenshots and test files go to `tmp/browser`. |
+| `npm run format` | Format source files with Prettier |
+
+See [Architecture and API](docs/Architecture.md) and [Verification](docs/Verification.md) for design choices, tested behavior and remaining limitations.
+
+## Credits
+
+Next.js, React and TypeScript power the app. Styling uses native CSS. The server uses Node SQLite or Postgres.js. QRCode generates passes, jsQR reads them, and jsPDF handles downloads. Icons come from Lucide. Fontsource supplies Space Grotesk, Inter, Barlow Condensed, IBM Plex Mono and Noto Sans Sinhala and Tamil. Fonts and library licenses are included in the respective installed packages. Playwright and Sharp support testing.
+
+The catalogue uses fictional films, names and locations. [Artwork prompts](docs/Artwork.md) document the original generated key art in `public/art`. The VELORA mark is a local SVG.
+
