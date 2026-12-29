@@ -1,4 +1,5 @@
 'use client'
+import { formatMessage, useText } from './i18n'
 import { keepPass } from './wallet'
 import { useState, useEffect, useRef } from 'react'
 import {
@@ -57,26 +58,30 @@ import {
 } from './shared'
 
 function Summary({ q }: { q: Quote }) {
+  const tr = useText()
+
   return (
     <div className="stack invoice">
       {q.lines.map((l) => (
         <div className="between" key={l.seats.join()}>
           <span>
-            {l.seats.join(' + ')} · {l.label}
+            {tr(l.seats.join(' + '))} · {tr(l.label)}
           </span>
-          <b>{money(l.price)}</b>
+          <b>{tr(money(l.price))}</b>
         </div>
       ))}
       <div className="between total">
-        <b>Total</b>
-        <strong>{money(q.total)}</strong>
+        <b>{tr('Total')}</b>
+        <strong>{tr(money(q.total))}</strong>
       </div>
     </div>
   )
 }
 function Steps({ at }: { at: number }) {
+  const tr = useText()
+
   return (
-    <ol className="steps" aria-label="Booking progress">
+    <ol className="steps" aria-label={tr('Booking progress')}>
       {['Seats', 'Review', 'Payment'].map((name, index) => (
         <li
           key={name}
@@ -84,13 +89,15 @@ function Steps({ at }: { at: number }) {
           className={index <= at ? 'reached' : ''}
         >
           <b>{index < at ? <Check size={15} /> : index + 1}</b>
-          {name}
+          {tr(name)}
         </li>
       ))}
     </ol>
   )
 }
 export function SeatMap() {
+  const tr = useText()
+
   const { d, id, query, act, toast, busy, login, t, now } = useApp()
   const s = d.shows.find((v) => v.id === id)
   const count = Number(query.get('party')),
@@ -118,15 +125,15 @@ export function SeatMap() {
   }, [zoom, list])
   if (!s || s.cancelled || s.start <= d.now)
     return (
-      <Page title="Screening unavailable">
+      <Page title={tr('Screening unavailable')}>
         <Empty
           action={
             <a className="btn" href="#showtimes">
-              All showtimes
+              {tr('All showtimes')}
             </a>
           }
         >
-          Choose a future screening.
+          {tr('Choose a future screening.')}
         </Empty>
       </Page>
     )
@@ -191,9 +198,9 @@ export function SeatMap() {
         type="button"
         key={id}
         data-seat={id}
-        title={description}
+        title={tr(description)}
         className={'seat ' + state + ' ' + kind}
-        aria-label={description}
+        aria-label={tr(description)}
         aria-pressed={selected}
         disabled={sold || held}
         onClick={() => choose(id)}
@@ -232,7 +239,7 @@ export function SeatMap() {
         )}
         {list && (
           <span>
-            {id} · {kind} · {state} · {money(price(kind, s!.prices))}
+            {id} · {tr(kind)} · {tr(state)} · {tr(money(price(kind, s!.prices)))}
           </span>
         )}
       </button>
@@ -241,24 +248,24 @@ export function SeatMap() {
   return (
     <Page
       title={t('Choose seats')}
-      eyebrow={movie.title + ' · ' + venue.name + ' · ' + hall.name}
+      eyebrow={tr(movie.title + ' · ' + venue.name + ' · ' + hall.name)}
       actions={
         <div className="stack small-gap">
           <strong>
-            {dateLabel(s.start)} · {clock(s.start)} – {finish(s)}
+            {tr(dateLabel(s.start))} · {tr(clock(s.start))} – {tr(finish(s))}
           </strong>
           <small>
-            {s.format} · {s.language}
+            {s.format} · {tr(s.language)}
           </small>
         </div>
       }
     >
       <Steps at={0} />
       {compare && (
-        <Modal title="Compare seats" close={() => setCompare(false)}>
+        <Modal title={tr('Compare seats')} close={() => setCompare(false)}>
           <small>
-            Estimated position in {hall.name}. Each dot represents a seat. Prices include your whole
-            group.
+            {tr('Estimated position in')} {tr(hall.name)}
+            {tr('. Each dot represents a seat. Prices include your whole group.')}
           </small>
           {choices.map((option, index) => {
             const centre = (colOf(option.seats[0]) + colOf(option.seats.at(-1)!)) / 2
@@ -266,8 +273,8 @@ export function SeatMap() {
             return (
               <section key={option.seats.join()} className="view-option stack">
                 <div className="between">
-                  <b>{index ? 'Alternative' : 'SmartSeat pick'}</b>
-                  <strong className="gold">{money(option.total)}</strong>
+                  <b>{tr(index ? 'Alternative' : 'SmartSeat pick')}</b>
+                  <strong className="gold">{tr(money(option.total))}</strong>
                 </div>
                 <div
                   className="view-grid"
@@ -286,8 +293,8 @@ export function SeatMap() {
                   ))}
                 </div>
                 <small>
-                  {tier(hall, option.seats[0])} · Row {rowOf(option.seats[0]) + 1} of {hall.rows} ·{' '}
-                  {offset ? offset + ' seats off centre' : 'Centred'}
+                  {tr(tier(hall, option.seats[0]))} {tr('· Row')} {rowOf(option.seats[0]) + 1}{' '}
+                  {tr('of')} {hall.rows} · {tr(offset ? offset + ' seats off centre' : 'Centred')}
                 </small>
                 <button
                   className="btn"
@@ -297,12 +304,12 @@ export function SeatMap() {
                     setCompare(false)
                   }}
                 >
-                  Select {option.seats.join(', ')}
+                  {tr('Select')} {tr(option.seats.join(', '))}
                 </button>
               </section>
             )
           })}
-          {choices.length < 2 && <p>No second separate block meets these preferences.</p>}
+          {choices.length < 2 && <p>{tr('No second separate block meets these preferences.')}</p>}
         </Modal>
       )}
       <div className="booking-grid">
@@ -311,12 +318,14 @@ export function SeatMap() {
             className="panel smart-options"
             open={typeof window !== 'undefined' && window.innerWidth > 767}
           >
-            <summary>SmartSeat · {party} guests</summary>
+            <summary>
+              {tr('SmartSeat ·')} {party} {tr('guests')}
+            </summary>
             <div className="stack compact">
               <div className="between wraprow">
                 <span className="row gold">
                   <Sparkles />
-                  Preferences
+                  {tr('Preferences')}
                 </span>
                 <label className="row check">
                   <input
@@ -324,12 +333,12 @@ export function SeatMap() {
                     checked={accessible}
                     onChange={(e) => wheel(e.target.checked)}
                   />
-                  Wheelchair space
+                  {tr('Wheelchair space')}
                 </label>
               </div>
               <div className="fields">
                 <Select
-                  label="Group size"
+                  label={tr('Group size')}
                   options={range(12).map((i) => String(i + 1))}
                   value={String(party)}
                   on={(v) => {
@@ -338,14 +347,14 @@ export function SeatMap() {
                   }}
                 />
                 <Select
-                  label="Children"
+                  label={tr('Children')}
                   options={range(party <= 12 && party >= 0 ? party + 1 : 1).map(String)}
                   value={String(kids)}
                   on={(v) => child(+v)}
                 />
-                <Field label="Budget · LKR">
+                <Field label={tr('Budget · LKR')}>
                   <input
-                    placeholder="Any"
+                    placeholder={tr('Any')}
                     type="number"
                     min={1}
                     value={budget}
@@ -353,7 +362,7 @@ export function SeatMap() {
                   />
                 </Field>
                 <Select
-                  label="Preference"
+                  label={tr('Preference')}
                   options={['Best overall', 'Best view', 'Value', 'Aisle', 'Group']}
                   value={mode}
                   on={(v) => setMode(v as Mode)}
@@ -361,13 +370,15 @@ export function SeatMap() {
               </div>
               <div className="between wraprow">
                 <small>
-                  {suggested
-                    ? suggested.seats.join(', ') + ' · ' + suggested.reason
-                    : 'No adjacent seats fit these limits.'}
+                  {tr(
+                    suggested
+                      ? suggested.seats.join(', ') + ' · ' + suggested.reason
+                      : 'No adjacent seats fit these limits.',
+                  )}
                 </small>
                 <button className="btn" disabled={!suggested} onClick={recommend}>
                   <Sparkles size={16} />
-                  Select best seats
+                  {tr('Select best seats')}
                 </button>
               </div>
             </div>
@@ -380,24 +391,26 @@ export function SeatMap() {
                   SmartSeat
                 </b>
                 <small>
-                  {suggested
-                    ? suggested.seats.join(' · ') + ' / ' + money(suggested.total)
-                    : 'Try different preferences'}
+                  {tr(
+                    suggested
+                      ? suggested.seats.join(' · ') + ' / ' + money(suggested.total)
+                      : 'Try different preferences',
+                  )}
                 </small>
               </div>
               <button className="btn" onClick={() => setCompare(true)} disabled={!suggested}>
-                Compare seats
+                {tr('Compare seats')}
               </button>
             </div>
             <div className="between">
               <button className="link" onClick={() => display(!list)}>
-                {list ? 'Show seat map' : 'Show seat list'}
+                {tr(list ? 'Show seat map' : 'Show seat list')}
               </button>
               {!list && (
                 <div className="row">
                   <button
                     className="icon circle"
-                    aria-label="Zoom out"
+                    aria-label={tr('Zoom out')}
                     onClick={() => scale(Math.max(0.8, zoom - 0.2))}
                   >
                     <Minus />
@@ -405,7 +418,7 @@ export function SeatMap() {
                   <small>{Math.round(zoom * 100)}%</small>
                   <button
                     className="icon circle"
-                    aria-label="Zoom in"
+                    aria-label={tr('Zoom in')}
                     onClick={() => scale(Math.min(1.8, zoom + 0.2))}
                   >
                     <Plus />
@@ -418,7 +431,7 @@ export function SeatMap() {
                 className={list ? 'seat-list' : 'seat-map'}
                 style={{ '--size': Math.round(40 * zoom) + 'px' } as React.CSSProperties}
               >
-                {!list && <div className="screen">Screen</div>}
+                {!list && <div className="screen">{tr('Screen')}</div>}
                 {range(hall.rows).map((r) => (
                   <div className="seat-row" key={r}>
                     <b>{String.fromCharCode(65 + r)}</b>
@@ -434,41 +447,43 @@ export function SeatMap() {
             <div className="legend row wraprow">
               <span>
                 <Armchair />
-                Available
+                {tr('Available')}
               </span>
               <span>
                 <Check className="gold" />
-                Selected
+                {tr('Selected')}
               </span>
               <span>
                 <LockKeyhole />
-                Booked
+                {tr('Booked')}
               </span>
               <span>
                 <Clock />
-                Held
+                {tr('Held')}
               </span>
               <span>
                 <Accessibility />
-                Accessible
+                {tr('Accessible')}
               </span>
             </div>
             <small aria-live="polite">
-              {info || 'Select a seat for its category and price. Swipe to move across the map.'}
+              {tr(info || 'Select a seat for its category and price. Swipe to move across the map.')}
             </small>
             <details>
-              <summary>Seat categories & prices</summary>
+              <summary>{tr('Seat categories & prices')}</summary>
               <div className="fields">
                 {tiers.map((kind) => (
                   <small className={'tier ' + kind} key={kind}>
-                    {kind} · {money(price(kind, s.prices))}
-                    {kind === 'Couple' ? ' / pair' : ''}
+                    {tr(kind)} · {tr(money(price(kind, s.prices)))}
+                    {tr(kind === 'Couple' ? ' / pair' : '')}
                   </small>
                 ))}
               </div>
               <p>
-                Children · {money(s.prices.Child)} on standard seats. Couples occupy two seats.
-                Companion seats require the neighbouring wheelchair space.
+                {tr('Children ·')} {tr(money(s.prices.Child))}{' '}
+                {tr(
+                  'on standard seats. Couples occupy two seats. Companion seats require the neighbouring wheelchair space.',
+                )}
               </p>
             </details>
           </div>
@@ -477,7 +492,7 @@ export function SeatMap() {
           <ScreeningInfo show={s.id} />
           <div className="between">
             <h3>
-              {ids.length} {ids.length === 1 ? 'seat' : 'seats'} selected
+              {ids.length} {tr(ids.length === 1 ? 'seat' : 'seats')} {tr('selected')}
             </h3>
             <button
               className="link"
@@ -486,38 +501,39 @@ export function SeatMap() {
                 hint('')
               }}
             >
-              Clear
+              {tr('Clear')}
             </button>
           </div>
           {ids.length ? (
             <>
-              <b className="gold">{selection?.seats.join(' · ') || ids.join(' · ')}</b>
+              <b className="gold">{tr(selection?.seats.join(' · ') || ids.join(' · '))}</b>
               {q && (
                 <div className="breakdown">
                   <Summary q={q} />
                   <button className="link" onClick={() => show(!preview)}>
-                    View estimate
+                    {tr('View estimate')}
                   </button>
                   {preview && (
                     <p>
-                      Seat {q.seats[0]} is in row {rowOf(q.seats[0]) + 1} of {hall.rows},{' '}
-                      {Math.abs(colOf(q.seats[0]) - (hall.cols + 1) / 2)} seats from the centre line.
+                      {tr('Seat')} {tr(q.seats[0])} {tr('is in row')} {rowOf(q.seats[0]) + 1} {tr('of')}{' '}
+                      {hall.rows}, {Math.abs(colOf(q.seats[0]) - (hall.cols + 1) / 2)}{' '}
+                      {tr('seats from the centre line.')}
                     </p>
                   )}
                 </div>
               )}
             </>
           ) : (
-            <p>Choose seats manually or let SmartSeat find a block for your group.</p>
+            <p>{tr('Choose seats manually or let SmartSeat find a block for your group.')}</p>
           )}
           {error && (
             <p className="error" role="alert">
-              {error}
+              {tr(error)}
             </p>
           )}
           {d.hold && d.hold.expires > now ? (
             <a className="btn primary" href={'#review/' + d.hold.id}>
-              Resume checkout
+              {tr('Resume checkout')}
             </a>
           ) : (
             <button
@@ -525,17 +541,21 @@ export function SeatMap() {
               disabled={!q || !!error || busy}
               onClick={() => (d.user ? reserve() : login(reserve))}
             >
-              {t('Review selection')} <span className="mobile">{q ? money(q.total) : ''}</span>
+              {t('Review selection')} <span className="mobile">{tr(q ? money(q.total) : '')}</span>
               <ArrowRight size={17} />
             </button>
           )}
-          <small>SeatLock starts after review is requested. Seats are held for up to 5 minutes.</small>
+          <small>
+            {tr('SeatLock starts after review is requested. Seats are held for up to 5 minutes.')}
+          </small>
         </aside>
       </div>
     </Page>
   )
 }
 function ScreeningInfo({ show }: { show: string }) {
+  const tr = useText()
+
   const { d } = useApp()
   const s = d.shows.find((s) => s.id === show)!
   const { movie, hall, venue } = context(d, s)
@@ -545,16 +565,18 @@ function ScreeningInfo({ show }: { show: string }) {
       <div>
         <h2>{movie.title}</h2>
         <p>
-          {venue.name} · {hall.name} · {s.format} · {s.language}
+          {tr(venue.name)} · {tr(hall.name)} · {s.format} · {tr(s.language)}
         </p>
         <small>
-          {dateLabel(s.start, true)} · {clock(s.start)} – {finish(s)}
+          {tr(dateLabel(s.start, true))} · {tr(clock(s.start))} – {tr(finish(s))}
         </small>
       </div>
     </div>
   )
 }
 export function BookingFlow() {
+  const tr = useText()
+
   const { d, id, query, path, now, act, toast, refresh, busy } = useApp()
   const [outcome, scenario] = useState('Success'),
     [unknown, uncertain] = useState(false)
@@ -566,15 +588,15 @@ export function BookingFlow() {
   if (b) return <TicketView booking={b} />
   if (['confirmed', 'pass', 'order'].includes(path))
     return (
-      <Page title="Booking unavailable" narrow>
+      <Page title={tr('Booking unavailable')} narrow>
         <Empty
           action={
             <a className="btn" href="#history">
-              My bookings
+              {tr('My bookings')}
             </a>
           }
         >
-          No matching booking in this account.
+          {tr('No matching booking in this account.')}
         </Empty>
       </Page>
     )
@@ -589,13 +611,15 @@ export function BookingFlow() {
         <div className="panel stack">
           {sid && d.shows.some((s) => s.id === sid) && <ScreeningInfo show={sid} />}
           <p>
-            {valid
-              ? 'The simulated payment was declined. Your selection is still held.'
-              : 'The reservation has been released. No payment was taken.'}
+            {tr(
+              valid
+                ? 'The simulated payment was declined. Your selection is still held.'
+                : 'The reservation has been released. No payment was taken.',
+            )}
           </p>
           {valid && <Countdown end={h.expires} />}
           <a className="btn primary" href={'#' + (valid ? 'checkout/' + id + '?show=' + sid : retry)}>
-            {valid ? 'Retry payment' : 'Choose seats'}
+            {tr(valid ? 'Retry payment' : 'Choose seats')}
           </a>
         </div>
       </Page>
@@ -624,7 +648,7 @@ export function BookingFlow() {
     <Page
       title={checkout ? 'Simulated checkout' : 'Review booking'}
       narrow
-      eyebrow="VELORA tickets"
+      eyebrow={tr('VELORA tickets')}
       actions={<Countdown end={h.expires} />}
     >
       <Steps at={checkout ? 2 : 1} />
@@ -633,14 +657,14 @@ export function BookingFlow() {
         <Summary q={h} />
         {checkout ? (
           <>
-            <Field label="Simulated payment outcome">
+            <Field label={tr('Simulated payment outcome')}>
               <select value={outcome} onChange={(e) => scenario(e.target.value)}>
-                <option>Success</option>
-                <option>Decline</option>
-                <option>Cancel</option>
+                <option>{tr('Success')}</option>
+                <option>{tr('Decline')}</option>
+                <option>{tr('Cancel')}</option>
               </select>
             </Field>
-            <p>Demo only. No card information is collected and no money changes hands.</p>
+            <p>{tr('Demo only. No card information is collected and no money changes hands.')}</p>
             {unknown ? (
               <button
                 className="btn primary"
@@ -650,38 +674,40 @@ export function BookingFlow() {
                     .catch(() => toast('Still offline. Reconnect to check your booking.'))
                 }
               >
-                Check payment status
+                {tr('Check payment status')}
               </button>
             ) : (
               <button className="btn primary" disabled={busy} onClick={pay}>
-                {busy
-                  ? 'Checking…'
-                  : outcome === 'Cancel'
-                    ? 'Cancel payment'
-                    : 'Simulate payment · ' + money(h.total)}
+                {tr(
+                  busy
+                    ? 'Checking…'
+                    : outcome === 'Cancel'
+                      ? 'Cancel payment'
+                      : 'Simulate payment · ' + money(h.total),
+                )}
               </button>
             )}
             <a className="link" href={'#review/' + id + '?show=' + sid}>
-              Back to review
+              {tr('Back to review')}
             </a>
           </>
         ) : (
           <>
             <a className="btn primary" href={'#checkout/' + id + '?show=' + sid}>
-              Continue to checkout <ArrowRight />
+              {tr('Continue to checkout')} <ArrowRight />
             </a>
             <button
               className="link"
               disabled={busy}
               onClick={async () => {
                 if (
-                  confirm('Release these seats and return to the map?') &&
+                  confirm(tr('Release these seats and return to the map?')) &&
                   (await act('holds/release', { id }))
                 )
                   go(retry)
               }}
             >
-              Release and change seats
+              {tr('Release and change seats')}
             </button>
           </>
         )}
@@ -690,6 +716,8 @@ export function BookingFlow() {
   )
 }
 function TicketView({ booking: b }: { booking: Booking }) {
+  const tr = useText()
+
   const { d, path, act, now, toast, busy, refresh } = useApp()
   const [qr, render] = useState('')
   const s = d.shows.find((s) => s.id === b.show)!
@@ -703,7 +731,7 @@ function TicketView({ booking: b }: { booking: Booking }) {
         .then(render)
         .catch(() => toast('QR unavailable. Use the reference at the entrance.'))
   }, [active, b.id])
-  const name = venue.name + ' · ' + hall.name
+  const name = tr(venue.name + ' · ' + hall.name)
   function calendar() {
     const stamp = (n: number) => new Date(n).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
     const escape = (s: string) => s.replace(/[\\,;]/g, (k) => '\\' + k).replace(/[\r\n]+/g, ' ')
@@ -740,24 +768,37 @@ function TicketView({ booking: b }: { booking: Booking }) {
       doc.setFontSize(18)
       doc.text(doc.splitTextToSize(m.title, 90).slice(0, 2), 9, 31)
       doc.setFontSize(11)
-      doc.text(
-        [
-          name,
-          dateLabel(s.start, true) + '    ' + clock(s.start) + '    ' + s.format,
-          b.seats.join('  '),
-          [...new Set(b.lines.map((l) => l.label))].join(' / '),
-          money(b.total),
-        ],
-        9,
-        51,
-        { lineHeightFactor: 1.65 },
-      )
+      const lines = [
+        name,
+        tr(dateLabel(s.start, true)) + '    ' + clock(s.start) + '    ' + s.format,
+        b.seats.join('  '),
+        [...new Set(b.lines.map((l) => tr(l.label)))].join(' / '),
+        tr(money(b.total)),
+      ]
+      const localized = document.documentElement.lang !== 'en'
+      async function renderLines(rows: string[], y: number) {
+        // Use browser shaping for Sinhala and Tamil conjuncts. Keep QR data separate.
+        await document.fonts.ready
+        const canvas = document.createElement('canvas')
+        canvas.width = 1100
+        canvas.height = rows.length * 84
+        const ctx = canvas.getContext('2d')!
+        ctx.fillStyle = '#0e1016'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.fillStyle = 'white'
+        ctx.font = '42px ' + getComputedStyle(document.body).fontFamily
+        rows.forEach((row, i) => ctx.fillText(row, 4, i * 84 + 56, 1080))
+        doc.addImage(canvas.toDataURL(), 'PNG', 9, y, 92, (canvas.height / 1100) * 92)
+      }
+      if (localized) await renderLines(lines, 48)
+      else doc.text(lines, 9, 51, { lineHeightFactor: 1.65 })
       doc.addImage(qr, 'PNG', 21, 90, 68, 68)
       doc.setFont('courier', 'bold')
       doc.setFontSize(14)
       doc.text(b.id, 55, 167, { align: 'center' })
       doc.setFontSize(10)
-      doc.text('DEMO PASS  /  ' + state.toUpperCase(), 55, 182, { align: 'center' })
+      if (localized) await renderLines([tr('DEMO PASS /') + ' ' + tr(state)], 176)
+      else doc.text('DEMO PASS  /  ' + state.toUpperCase(), 55, 182, { align: 'center' })
       doc.save(b.id + '.pdf')
     } catch {
       toast('Download failed. Use Print to save your ticket.')
@@ -775,21 +816,21 @@ function TicketView({ booking: b }: { booking: Booking }) {
         <img src={wide(m)} alt="" className="pass-art" />
         <div className="between">
           <b className="gold">VELORA / CinemaPass</b>
-          <span className="tag">{state}</span>
+          <span className="tag">{tr(state)}</span>
         </div>
         <ScreeningInfo show={s.id} />
-        <b>{b.seats.join(' · ')}</b>
+        <b>{tr(b.seats.join(' · '))}</b>
         <small>
-          {[...new Set(b.lines.map((l) => l.label))].join(' · ')} · {money(b.total)}
+          {tr([...new Set(b.lines.map((l) => l.label))].join(' · '))} · {tr(money(b.total))}
         </small>
         <div className="code stack">
-          {active && qr && <img src={qr} alt={'Ticket QR for ' + b.id} />}
+          {active && qr && <img src={qr} alt={tr('Ticket QR for ' + b.id)} />}
           <strong className="mono">{b.id}</strong>
           {active && (
             <small>
               {s.start > now ? (
                 <>
-                  Starts in <Countdown long end={s.start} />
+                  {tr('Starts in')} <Countdown long end={s.start} />
                 </>
               ) : (
                 'Screening in progress'
@@ -802,32 +843,33 @@ function TicketView({ booking: b }: { booking: Booking }) {
         {confirmed && (
           <a className="btn primary" href={'#pass/' + b.id}>
             <Ticket />
-            Open ticket
+            {tr('Open ticket')}
           </a>
         )}
         {active && (
           <>
             <button className={'btn ' + (!confirmed ? 'primary' : '')} onClick={pdf} disabled={!qr}>
               <Download />
-              Download PDF
+              {tr('Download PDF')}
             </button>
             <button className="btn" onClick={() => print()}>
               <Printer />
-              Print
+              {tr('Print')}
             </button>
             <button className="btn" onClick={calendar}>
               <CalendarPlus />
-              Calendar
+              {tr('Calendar')}
             </button>
           </>
         )}
       </div>
       {active && (
         <details className="panel">
-          <summary>Offline CinemaPass</summary>
+          <summary>{tr('Offline CinemaPass')}</summary>
           <p>
-            Save this pass only on a personal device. Anyone using this browser can see it offline. Sign
-            out here to clear saved passes. Staff still verify admission online.
+            {tr(
+              'Save this pass only on a personal device. Anyone using this browser can see it offline. Sign out here to clear saved passes. Staff still verify admission online.',
+            )}
           </p>
           <div className="row wraprow">
             <button
@@ -842,10 +884,10 @@ function TicketView({ booking: b }: { booking: Booking }) {
                 }
               }}
             >
-              Save offline
+              {tr('Save offline')}
             </button>
             <a className="link" href="/wallet/pass.html">
-              Open offline wallet
+              {tr('Open offline wallet')}
             </a>
           </div>
         </details>
@@ -855,10 +897,10 @@ function TicketView({ booking: b }: { booking: Booking }) {
           <Summary q={b} />
           <div className="row wraprow">
             <a className="btn" href={'#pass/' + b.id}>
-              Open ticket
+              {tr('Open ticket')}
             </a>
             <a className="btn" href={'#showtimes/' + m.id}>
-              Book again
+              {tr('Book again')}
             </a>
           </div>
           {active && s.start > now && (
@@ -868,29 +910,31 @@ function TicketView({ booking: b }: { booking: Booking }) {
               onClick={async () => {
                 if (
                   confirm(
-                    'Cancel ' +
-                      m.title +
-                      ' for ' +
-                      b.seats.join(', ') +
-                      ' · ' +
-                      money(b.total) +
-                      ' · ' +
-                      b.id +
-                      '? This releases the seats.',
+                    formatMessage(
+                      tr(
+                        'Cancel {title} for {seats} · {total} · {reference}? This releases the seats.',
+                      ),
+                      {
+                        title: m.title,
+                        seats: b.seats.join(', '),
+                        total: tr(money(b.total)),
+                        reference: b.id,
+                      },
+                    ),
                   ) &&
                   (await act('bookings/cancel', { id: b.id }))
                 )
                   toast('Booking cancelled.')
               }}
             >
-              Cancel booking
+              {tr('Cancel booking')}
             </button>
           )}
           {!!b.used && (
             <Select
-              label="Your rating"
+              label={tr('Your rating')}
               value={String(b.rating || '')}
-              all="Rate this film"
+              all={tr('Rate this film')}
               options={range(5).map((i) => [String(i + 1), '★'.repeat(i + 1)])}
               on={(v) => {
                 if (v) act('bookings/rate', { id: b.id, rating: +v })
@@ -900,11 +944,11 @@ function TicketView({ booking: b }: { booking: Booking }) {
         </div>
       ) : (
         <a className="link" href={'#order/' + b.id}>
-          Manage booking
+          {tr('Manage booking')}
         </a>
       )}
       <a className="link" href="#tickets">
-        All tickets
+        {tr('All tickets')}
       </a>
     </Page>
   )

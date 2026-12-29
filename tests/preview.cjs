@@ -3,15 +3,19 @@ const { spawn } = require('node:child_process')
 const path = require('node:path')
 const dir = path.resolve('tmp', 'browser')
 require('node:fs').mkdirSync(dir, { recursive: true })
+const port = process.argv[2] === 'competition' ? '3114' : '3110'
 const env = {
   ...process.env,
   DATABASE_URL: '',
+  VERCEL: '0',
+  FIREBASE_WEB_API_KEY: '',
+  VELORA_ADMIN_UID: '',
   VELORA_DEMO_PASSWORD: '',
   VELORA_ADMIN_PASSWORD: '',
   VELORA_SQLITE: path.join(dir, 'e2e-' + Date.now() + '.sqlite'),
-  TEST_URL: 'http://127.0.0.1:3110/',
+  TEST_URL: 'http://127.0.0.1:' + port + '/',
 }
-const args = [require.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', '3110']
+const args = [require.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', port]
 const server = spawn(process.execPath, args, { env, stdio: 'inherit', windowsHide: true })
 let finished = false
 server.on('exit', (code) => {
@@ -33,11 +37,19 @@ server.on('exit', (code) => {
       } catch {}
     }
     if (!ready || server.exitCode !== null) throw Error('Test server did not start')
-    const run = spawn(process.execPath, ['tests/browser.cjs'], {
-      env,
-      stdio: 'inherit',
-      windowsHide: true,
-    })
+    const run = spawn(
+      process.execPath,
+      [
+        ['competition', 'languages'].includes(process.argv[2])
+          ? 'tests/' + process.argv[2] + '.cjs'
+          : 'tests/browser.cjs',
+      ],
+      {
+        env,
+        stdio: 'inherit',
+        windowsHide: true,
+      },
+    )
     process.exitCode = await new Promise((resolve) => run.once('exit', (c) => resolve(c ?? 1)))
   } finally {
     finished = true

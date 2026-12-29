@@ -1,4 +1,5 @@
 'use client'
+import { formatMessage, useText } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { hallSlot } from '../lib/planning'
 import {
@@ -71,6 +72,8 @@ const sectionIcons: Record<string, typeof Camera> = {
   logs: History,
 }
 export function Admin() {
+  const tr = useText()
+
   const { d, id, query } = useApp()
   const [data, set] = useState<StaffData>(),
     [error, fail] = useState('')
@@ -94,38 +97,38 @@ export function Admin() {
   }, [d])
   if (!d.user?.admin)
     return (
-      <Page title="Staff access required">
-        <Empty>Sign in with a cinema administrator account.</Empty>
+      <Page title={tr('Staff access required')}>
+        <Empty>{tr('Sign in with a cinema administrator account.')}</Empty>
       </Page>
     )
   return (
     <Page
-      eyebrow="Cinema admin · Simulated data"
-      title={tabs[page]}
+      eyebrow={tr('Cinema admin · Simulated data')}
+      title={tr(tabs[page])}
       actions={
         page !== 'verify' && (
           <a className="btn primary" href="#admin/verify">
             <ScanLine />
-            Verify ticket
+            {tr('Verify ticket')}
           </a>
         )
       }
     >
       <div className="admin-grid">
-        <nav className="stack subnav" aria-label="Staff workspace">
+        <nav className="stack subnav" aria-label={tr('Staff workspace')}>
           {Object.entries(tabs).map(([k, name]) => {
             const Icon = sectionIcons[k]
             return (
               <a key={k} className={page === k ? 'active' : ''} href={'#admin/' + k}>
                 <Icon size={18} />
-                {name}
+                {tr(name)}
               </a>
             )
           })}
         </nav>
         <div className="stack admin-content">
           {error ? (
-            <p className="error">{error}</p>
+            <p className="error">{tr(error)}</p>
           ) : !data ? (
             <div className="skeleton" />
           ) : page === 'movies' ? (
@@ -149,6 +152,8 @@ export function Admin() {
   )
 }
 function MovieEditor() {
+  const tr = useText()
+
   const { d, act, busy, toast, query } = useApp()
   const [q, set] = useState(''),
     [genre, change] = useState('')
@@ -200,22 +205,24 @@ function MovieEditor() {
           }
         }}
       >
-        <h2>{m ? 'Edit movie' : 'Add movie'}</h2>
+        <h2>{tr(m ? 'Edit movie' : 'Add movie')}</h2>
         <div className="fields">
           <label>
-            Title
+            {tr('Title')}
             <input required name="title" defaultValue={m?.title} maxLength={80} />
           </label>
           <label>
-            Genre
+            {tr('Genre')}
             <select name="genre" defaultValue={m?.genre}>
               {d.genres.map((g) => (
-                <option key={g}>{g}</option>
+                <option key={g} value={g}>
+                  {tr(g)}
+                </option>
               ))}
             </select>
           </label>
           <label>
-            Runtime (min)
+            {tr('Runtime (min)')}
             <input
               type="number"
               name="runtime"
@@ -226,47 +233,47 @@ function MovieEditor() {
             />
           </label>
           <label>
-            Rating
+            {tr('Rating')}
             <input required name="rating" defaultValue={m?.rating || 'PG'} />
           </label>
           <label>
-            Language
+            {tr('Language')}
             <input required name="language" defaultValue={m?.language || 'English'} />
           </label>
           <label>
-            Subtitles
+            {tr('Subtitles')}
             <input required name="subtitles" defaultValue={m?.subtitles || 'Sinhala'} />
           </label>
           <label>
-            Release date
+            {tr('Release date')}
             <input type="date" required name="release" defaultValue={m?.release || dateKey(d.now)} />
           </label>
           <label>
-            Director
+            {tr('Director')}
             <input required name="director" defaultValue={m?.director} />
           </label>
           <label>
-            Cast
+            {tr('Cast')}
             <input required name="cast" defaultValue={m?.cast} />
           </label>
         </div>
         <label>
-          Synopsis
+          {tr('Synopsis')}
           <textarea name="synopsis" required defaultValue={m?.synopsis} maxLength={1600} />
         </label>
         <label>
-          Artwork credits
+          {tr('Artwork credits')}
           <input required name="credits" defaultValue={m?.credits || 'VELORA original demo artwork'} />
         </label>
         <div className="fields">
-          <Field label="Poster · up to 2 MB">
+          <Field label={tr('Poster · up to 2 MB')}>
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
               onChange={(e) => upload(e.target.files?.[0], setPoster)}
             />
           </Field>
-          <Field label="Backdrop · up to 2 MB">
+          <Field label={tr('Backdrop · up to 2 MB')}>
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -288,11 +295,12 @@ function MovieEditor() {
           )}
         </div>
         <small>
-          Use artwork you have permission to share. Uploads are public. Choosing a demo poster replaces
-          both uploads on this movie.
+          {tr(
+            'Use artwork you have permission to share. Uploads are public. Choosing a demo poster replaces both uploads on this movie.',
+          )}
         </small>
         <details>
-          <summary>Choose demo artwork</summary>
+          <summary>{tr('Choose demo artwork')}</summary>
           <div className="art-options">
             {range(24).map((i) => (
               <button
@@ -305,23 +313,23 @@ function MovieEditor() {
                 }}
                 key={i}
               >
-                <img src={'/art/film-' + i + '.webp'} alt={'Artwork ' + (i + 1)} />
+                <img src={'/art/film-' + i + '.webp'} alt={tr('Artwork ' + (i + 1))} />
               </button>
             ))}
           </div>
         </details>
         <div className="row wraprow">
           <button className="btn primary" disabled={busy} value="showing">
-            Publish movie
+            {tr('Publish movie')}
           </button>
           <button className="btn" value="soon">
-            Coming soon
+            {tr('Coming soon')}
           </button>
           <button className="btn" value="draft">
-            Save draft
+            {tr('Save draft')}
           </button>
           <a className="link" href="#admin/movies">
-            Cancel
+            {tr('Cancel')}
           </a>
         </div>
       </form>
@@ -331,26 +339,26 @@ function MovieEditor() {
       <div className="row wraprow">
         <input
           className="grow"
-          placeholder="Search movies"
+          placeholder={tr('Search movies')}
           type="search"
-          aria-label="Search movies"
+          aria-label={tr('Search movies')}
           value={q}
           onChange={(e) => set(e.target.value)}
         />
         <a className="btn primary" href="#admin/movies?edit=new">
           <Plus />
-          Add movie
+          {tr('Add movie')}
         </a>
       </div>
       <details className="panel">
-        <summary>Manage genres</summary>
+        <summary>{tr('Manage genres')}</summary>
         <div className="stack">
           <div className="row">
             <input
-              aria-label="New genre"
+              aria-label={tr('New genre')}
               value={genre}
               onChange={(e) => change(e.target.value)}
-              placeholder="New genre"
+              placeholder={tr('New genre')}
             />
             <button
               className="btn"
@@ -358,7 +366,7 @@ function MovieEditor() {
                 if (await act('admin/genres', { name: genre })) change('')
               }}
             >
-              Add
+              {tr('Add')}
             </button>
           </div>
           <div className="row wraprow">
@@ -367,10 +375,10 @@ function MovieEditor() {
                 className="chip"
                 key={g}
                 onClick={() => {
-                  if (confirm('Remove ' + g + '?')) act('admin/genres', { name: g, remove: true })
+                  if (confirm(tr('Remove ' + g + '?'))) act('admin/genres', { name: g, remove: true })
                 }}
               >
-                {g} ×
+                {tr(g)} ×
               </button>
             ))}
           </div>
@@ -385,27 +393,27 @@ function MovieEditor() {
               <div>
                 <h3>{m.title}</h3>
                 <small>
-                  {m.status} · {m.runtime} min · {schedule(d).filter((s) => s.movie === m.id).length}{' '}
-                  upcoming
+                  {tr(m.status)} · {m.runtime} {tr('min ·')}{' '}
+                  {schedule(d).filter((s) => s.movie === m.id).length} {tr('upcoming')}
                 </small>
               </div>
             </a>
             <div className="row wraprow">
               <a className="btn" href={'#admin/movies?edit=' + m.id}>
-                Edit
+                {tr('Edit')}
               </a>
               <a className="link" href={'#admin/showtimes?movie=' + m.id}>
-                Schedule
+                {tr('Schedule')}
               </a>
               {m.status !== 'archived' && (
                 <button
                   className="link danger"
                   onClick={() => {
-                    if (confirm('Archive ' + m.title + '?'))
+                    if (confirm(tr('Archive ' + m.title + '?')))
                       act('admin/movies', { ...m, status: 'archived' })
                   }}
                 >
-                  Archive
+                  {tr('Archive')}
                 </button>
               )}
             </div>
@@ -415,6 +423,8 @@ function MovieEditor() {
   )
 }
 function Cinemas() {
+  const tr = useText()
+
   const { d, act } = useApp()
   const [editing, set] = useState<Venue>()
   return (
@@ -423,7 +433,7 @@ function Cinemas() {
         className="btn"
         onClick={() => set({ id: '', name: '', address: '', amenities: '', open: true })}
       >
-        Add cinema
+        {tr('Add cinema')}
       </button>
       {editing && (
         <form
@@ -444,27 +454,28 @@ function Cinemas() {
         >
           {(['name', 'address', 'amenities'] as const).map((k) => (
             <label key={k}>
-              {k[0].toUpperCase() + k.slice(1)}
+              {tr(k[0].toUpperCase() + k.slice(1))}
               <input name={k} required defaultValue={editing[k]} />
             </label>
           ))}
           <label className="row check">
             <input name="open" type="checkbox" defaultChecked={editing.open} />
-            Open for bookings
+            {tr('Open for bookings')}
           </label>
-          <button className="btn primary">Save cinema</button>
+          <button className="btn primary">{tr('Save cinema')}</button>
         </form>
       )}
       {d.venues.map((v) => (
         <div className="panel stack" key={v.id}>
           <h3>
-            {v.name} · {v.open ? 'Open' : 'Closed'}
+            {tr(v.name)} · {tr(v.open ? 'Open' : 'Closed')}
           </h3>
           <p>
-            {v.address} · {v.amenities}
+            {v.address} · {tr(v.amenities)}
           </p>
           <small>
-            {schedule(d).filter((s) => context(d, s).venue.id === v.id).length} upcoming screenings
+            {schedule(d).filter((s) => context(d, s).venue.id === v.id).length}{' '}
+            {tr('upcoming screenings')}
           </small>
           <div className="row">
             <button
@@ -474,10 +485,10 @@ function Cinemas() {
                 scrollTo(0, 0)
               }}
             >
-              Edit
+              {tr('Edit')}
             </button>
             <a className="link" href={'#admin/halls?venue=' + v.id}>
-              Manage halls
+              {tr('Manage halls')}
             </a>
           </div>
         </div>
@@ -486,6 +497,8 @@ function Cinemas() {
   )
 }
 function Rooms() {
+  const tr = useText()
+
   const { d, query, act, toast } = useApp()
   const [venue, pick] = useState(query.get('venue') || d.venues[0].id)
   const rooms = d.halls.filter((h) => h.venue === venue)
@@ -497,7 +510,7 @@ function Rooms() {
     <>
       <div className="fields">
         <Select
-          label="Cinema"
+          label={tr('Cinema')}
           options={d.venues.map((v) => [v.id, v.name])}
           value={venue}
           on={(v) => {
@@ -506,9 +519,9 @@ function Rooms() {
           }}
         />
         <Select
-          label="Layout"
+          label={tr('Layout')}
           options={rooms.map((h) => [h.id, h.name])}
-          all="New hall"
+          all={tr('New hall')}
           value={h.id}
           on={(id) => set(rooms.find((h) => h.id === id) || blank)}
         />
@@ -516,27 +529,28 @@ function Rooms() {
       <div className="panel stack">
         {locked && (
           <small>
-            Locked for existing shows. Change the name and save a new version to use for future
-            screenings.
+            {tr(
+              'Locked for existing shows. Change the name and save a new version to use for future screenings.',
+            )}
           </small>
         )}
         <div className="fields">
-          <Field label="Hall name">
+          <Field label={tr('Hall name')}>
             <input value={h.name} onChange={(e) => set({ ...h, name: e.target.value })} />
           </Field>
           <Select
-            label="Rows"
+            label={tr('Rows')}
             options={range(11).map((i) => String(i + 6))}
             value={String(h.rows)}
             on={(v) => set({ ...h, rows: +v, custom: {} })}
           />
           <Select
-            label="Seats per row"
+            label={tr('Seats per row')}
             options={range(15).map((i) => String(i + 6))}
             value={String(h.cols)}
             on={(v) => set({ ...h, cols: +v, custom: {}, aisles: [Math.floor(+v / 2)] })}
           />
-          <Field label="Aisles after (comma-separated)">
+          <Field label={tr('Aisles after (comma-separated)')}>
             <input
               key={h.id + h.cols}
               defaultValue={h.aisles.join(',')}
@@ -545,7 +559,7 @@ function Rooms() {
           </Field>
         </div>
         <Select
-          label="Choose a category, then select seats"
+          label={tr('Choose a category, then select seats')}
           options={[...tiers]}
           value={category}
           on={(v) => apply(v as Tier)}
@@ -561,7 +575,7 @@ function Rooms() {
                     <div className={h.aisles.includes(c) ? 'aisle' : ''} key={key}>
                       <button
                         className={'seat ' + tier(h, key)}
-                        title={key + ' · ' + tier(h, key)}
+                        title={tr(key + ' · ' + tier(h, key))}
                         onClick={() => set({ ...h, custom: { ...h.custom, [key]: category } })}
                       >
                         {c + 1}
@@ -576,7 +590,7 @@ function Rooms() {
         <div className="row wraprow">
           {tiers.map((k) => (
             <span className={'tier ' + k} key={k}>
-              {k}
+              {tr(k)}
             </span>
           ))}
         </div>
@@ -589,18 +603,20 @@ function Rooms() {
             }
           }}
         >
-          {locked ? 'Save new version' : 'Save hall'}
+          {tr(locked ? 'Save new version' : 'Save hall')}
         </button>
       </div>
     </>
   )
 }
 function PriceFields({ p, set }: { p: Prices; set: (v: Prices) => void }) {
+  const tr = useText()
+
   return (
     <>
       <div className="fields">
         {(Object.keys(p) as (keyof Prices)[]).map((k) => (
-          <Field label={k + (k === 'Couple' ? ' pair' : '') + ' · LKR'} key={k}>
+          <Field label={tr(k + (k === 'Couple' ? ' pair' : '') + ' · LKR')} key={k}>
             <input
               type="number"
               min={1}
@@ -611,11 +627,15 @@ function PriceFields({ p, set }: { p: Prices; set: (v: Prices) => void }) {
           </Field>
         ))}
       </div>
-      <small>2 adults + 1 child · {money(p.Standard * 2 + p.Child)}</small>
+      <small>
+        {tr('2 adults + 1 child ·')} {tr(money(p.Standard * 2 + p.Child))}
+      </small>
     </>
   )
 }
 function Programme({ data }: { data: StaffData }) {
+  const tr = useText()
+
   const { d, id, query, act, busy, toast } = useApp()
   const price = id === 'prices'
   const films = d.movies.filter((m) => m.status === 'showing')
@@ -639,7 +659,7 @@ function Programme({ data }: { data: StaffData }) {
   return (
     <>
       <div className="fields">
-        <Field label="Screening date">
+        <Field label={tr('Screening date')}>
           <input
             type="date"
             value={date}
@@ -650,8 +670,8 @@ function Programme({ data }: { data: StaffData }) {
           />
         </Field>
         <Select
-          label="Cinema & hall"
-          all="All halls"
+          label={tr('Cinema & hall')}
+          all={tr('All halls')}
           value={hall}
           on={(v) => {
             setHall(v)
@@ -685,16 +705,16 @@ function Programme({ data }: { data: StaffData }) {
             if (id) toast('Showtime published')
           }}
         >
-          <h3>New screening</h3>
+          <h3>{tr('New screening')}</h3>
           <div className="fields">
             <Select
-              label="Film"
+              label={tr('Film')}
               options={films.map((m) => [m.id, m.title])}
               value={mid}
               on={setMovie}
             />
             <label>
-              Start (Sri Lanka)
+              {tr('Start (Sri Lanka)')}
               <input
                 name="time"
                 type="time"
@@ -704,11 +724,11 @@ function Programme({ data }: { data: StaffData }) {
               />
             </label>
             <label>
-              Language
+              {tr('Language')}
               <input key={mid} required name="language" defaultValue={m?.language} />
             </label>
             <label>
-              Format
+              {tr('Format')}
               <select name="format">
                 <option>2D</option>
                 <option>3D</option>
@@ -716,7 +736,7 @@ function Programme({ data }: { data: StaffData }) {
               </select>
             </label>
             <label>
-              Trailers (min)
+              {tr('Trailers (min)')}
               <input
                 name="trailers"
                 type="number"
@@ -728,7 +748,7 @@ function Programme({ data }: { data: StaffData }) {
               />
             </label>
             <label>
-              Turnaround (min)
+              {tr('Turnaround (min)')}
               <input
                 name="turnaround"
                 type="number"
@@ -744,10 +764,11 @@ function Programme({ data }: { data: StaffData }) {
             <section className="slot stack" aria-live="polite">
               <div className="between wraprow">
                 <b>
-                  {m.title} · {time} – {clock(end)}
+                  {m.title} · {tr(time)} – {tr(clock(end))}
                 </b>
                 <b>
-                  Hall free {dateKey(ready) !== date ? dateLabel(ready) : ''} {clock(ready)}
+                  {tr('Hall free')} {tr(dateKey(ready) !== date ? dateLabel(ready) : '')}{' '}
+                  {tr(clock(ready))}
                 </b>
               </div>
               <div className="timeline" aria-hidden="true">
@@ -756,23 +777,26 @@ function Programme({ data }: { data: StaffData }) {
                 ))}
               </div>
               <small>
-                Trailers {trailers} min · Film {m.runtime} min · Cleaning {clean} min
+                {tr('Trailers')} {tr(trailers)} {tr('min · Film')} {m.runtime} {tr('min · Cleaning')}{' '}
+                {tr(clean)} {tr('min')}
               </small>
               {slot.conflicts.length > 0 ? (
                 <>
                   <p className="error">
-                    Overlaps{' '}
-                    {slot.conflicts
-                      .map(
-                        (s) =>
-                          context(d, s).movie.title +
-                          ' (' +
-                          clock(s.start) +
-                          ' – ' +
-                          clock(s.end) +
-                          ')',
-                      )
-                      .join(', ')}
+                    {tr('Overlaps')}{' '}
+                    {tr(
+                      slot.conflicts
+                        .map(
+                          (s) =>
+                            context(d, s).movie.title +
+                            ' (' +
+                            clock(s.start) +
+                            ' – ' +
+                            clock(s.end) +
+                            ')',
+                        )
+                        .join(', '),
+                    )}
                   </p>
                   <button
                     type="button"
@@ -783,24 +807,29 @@ function Programme({ data }: { data: StaffData }) {
                       select('')
                     }}
                   >
-                    Use next opening · {dateLabel(slot.free)} at {clock(slot.free)}
+                    {tr('Use next opening ·')} {tr(dateLabel(slot.free))} {tr('at')}{' '}
+                    {tr(clock(slot.free))}
                   </button>
                 </>
               ) : (
-                <b className="clear-slot">No hall conflicts</b>
+                <b className="clear-slot">{tr('No hall conflicts')}</b>
               )}
             </section>
           )}
           <details>
-            <summary>Price book · Standard {money(p.Standard)}</summary>
+            <summary>
+              {tr('Price book · Standard')} {tr(money(p.Standard))}
+            </summary>
             <PriceFields p={p} set={set} />
           </details>
           <button className="btn primary" disabled={busy || !!slot?.conflicts.length}>
-            Publish screening
+            {tr('Publish screening')}
           </button>
         </form>
       )}
-      <h3>{shows.length} upcoming screenings</h3>
+      <h3>
+        {shows.length} {tr('upcoming screenings')}
+      </h3>
       {shows.map((s) => {
         const { movie, hall, venue } = context(d, s)
         const count = data.orders.filter((o) => o.show === s.id && !o.cancelled).length
@@ -809,11 +838,11 @@ function Programme({ data }: { data: StaffData }) {
             <div className="between wraprow">
               <div>
                 <h3>
-                  {clock(s.start)} · {movie.title}
+                  {tr(clock(s.start))} · {movie.title}
                 </h3>
                 <small>
-                  {venue.name} · {hall.name} · {s.format} · {money(s.prices.Standard)} · {count}{' '}
-                  bookings
+                  {tr(venue.name)} · {tr(hall.name)} · {s.format} · {tr(money(s.prices.Standard))} ·{' '}
+                  {count} {tr('bookings')}
                 </small>
               </div>
               {price ? (
@@ -824,31 +853,28 @@ function Programme({ data }: { data: StaffData }) {
                     set(s.prices)
                   }}
                 >
-                  Edit prices
+                  {tr('Edit prices')}
                 </button>
               ) : (
                 <div className="row">
                   <a className="link" href={'#seats/' + s.id}>
-                    View
+                    {tr('View')}
                   </a>
                   <button
                     className="link danger"
                     onClick={() => {
                       if (
                         confirm(
-                          'Cancel ' +
-                            movie.title +
-                            ' at ' +
-                            clock(s.start) +
-                            ' and invalidate ' +
-                            count +
-                            ' booking(s)?',
+                          formatMessage(
+                            tr('Cancel {title} at {time} and invalidate {count} booking(s)?'),
+                            { title: movie.title, time: clock(s.start), count },
+                          ),
                         )
                       )
                         act('admin/showtimes/cancel', { id: s.id, count })
                     }}
                   >
-                    Cancel show
+                    {tr('Cancel show')}
                   </button>
                 </div>
               )}
@@ -862,7 +888,7 @@ function Programme({ data }: { data: StaffData }) {
                     if (await act('admin/prices', { id: s.id, prices: p })) select('')
                   }}
                 >
-                  Save prices
+                  {tr('Save prices')}
                 </button>
               </>
             )}
@@ -873,6 +899,8 @@ function Programme({ data }: { data: StaffData }) {
   )
 }
 function Verification() {
+  const tr = useText()
+
   const { act, busy, query } = useApp()
   const [key, set] = useState(query.get('ref') || ''),
     [res, result] = useState<{ state: string; b?: Booking }>(),
@@ -940,10 +968,10 @@ function Verification() {
   }, [camera])
   return (
     <div className="panel stack">
-      <h2>Check CinemaPass</h2>
+      <h2>{tr('Check CinemaPass')}</h2>
       <button className="btn" onClick={() => scan(!camera)}>
         <Camera />
-        {camera ? 'Stop camera' : 'Scan QR code'}
+        {tr(camera ? 'Stop camera' : 'Scan QR code')}
       </button>
       {camera && <video ref={video} muted playsInline />}
       <form
@@ -954,11 +982,11 @@ function Verification() {
           verify(key)
         }}
       >
-        <Field label="Ticket reference">
+        <Field label={tr('Ticket reference')}>
           <input
             required
             value={key}
-            placeholder="VL-…"
+            placeholder={tr('VL-…')}
             onChange={(e) => {
               result(undefined)
               set(e.target.value)
@@ -966,18 +994,18 @@ function Verification() {
           />
         </Field>
         <button className="btn primary" disabled={busy}>
-          Verify reference
+          {tr('Verify reference')}
         </button>
       </form>
       <div role="status" className="stack">
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error">{tr(error)}</p>}
         {res && (
           <>
-            <h2 className="gold">{res.state}</h2>
+            <h2 className="gold">{tr(res.state)}</h2>
             {res.b && <BookingRow b={res.b} />}
             {res.state === 'Active' && (
               <button className="btn primary" onClick={() => verify(res.b!.id, true)} disabled={busy}>
-                Confirm check-in
+                {tr('Confirm check-in')}
               </button>
             )}
           </>
@@ -987,46 +1015,56 @@ function Verification() {
   )
 }
 function BookingRow({ b }: { b: Booking }) {
+  const tr = useText()
+
   const { d } = useApp()
   const s = d.shows.find((s) => s.id === b.show)!
   const { movie, hall, venue } = context(d, s)
   return (
     <div>
       <b>
-        {movie.title} · {venue.name} · {hall.name}
+        {movie.title} · {tr(venue.name)} · {tr(hall.name)}
       </b>
       <small>
-        {dateLabel(s.start)} · {clock(s.start)} · {money(b.total)}
+        {tr(dateLabel(s.start))} · {tr(clock(s.start))} · {tr(money(b.total))}
       </small>
-      <p>{b.seats.join(', ')}</p>
+      <p>{tr(b.seats.join(', '))}</p>
       {!!b.used && (
         <small>
-          Admitted {dateLabel(b.used)} · {clock(b.used)}
+          {tr('Admitted')} {tr(dateLabel(b.used))} · {tr(clock(b.used))}
         </small>
       )}
     </div>
   )
 }
 function Directory({ data }: { data: StaffData }) {
+  const tr = useText()
+
   const { d, id, act } = useApp()
   const [value, set] = useState('')
   const match = (s: string) => s.toLowerCase().includes(value.toLowerCase())
   function access(user: StaffData['users'][number], sessionsOnly = false) {
     const reason = prompt(
-      'Reason to ' +
-        (sessionsOnly ? 'end sessions for ' : user.suspended ? 'restore ' : 'suspend ') +
-        user.name +
-        '?',
+      formatMessage(
+        tr(
+          sessionsOnly
+            ? 'Reason to end sessions for {name}?'
+            : user.suspended
+              ? 'Reason to restore {name}?'
+              : 'Reason to suspend {name}?',
+        ),
+        { name: user.name },
+      ),
     )
-    if (reason && confirm('Confirm this account change?'))
+    if (reason && confirm(tr('Confirm this account change?')))
       act('admin/users', { id: user.id, version: user.version, sessionsOnly, reason })
   }
   return (
     <>
       <input
-        aria-label="Filter records"
+        aria-label={tr('Filter records')}
         value={value}
-        placeholder="Search records"
+        placeholder={tr('Search records')}
         type="search"
         onChange={(e) => set(e.target.value)}
       />
@@ -1036,9 +1074,9 @@ function Directory({ data }: { data: StaffData }) {
             .map((l, i) => (
               <details className="panel" key={i}>
                 <summary>
-                  {dateLabel(l.stamp)} {clock(l.stamp)} · {l.action} · {l.actor}
+                  {tr(dateLabel(l.stamp))} {tr(clock(l.stamp))} · {tr(l.action)} · {tr(l.actor)}
                 </summary>
-                <p>{l.detail}</p>
+                <p>{tr(l.detail)}</p>
               </details>
             ))
         : id === 'users'
@@ -1047,16 +1085,17 @@ function Directory({ data }: { data: StaffData }) {
               .map((u) => (
                 <details className="panel" key={u.id}>
                   <summary>
-                    {u.name} · {u.admin ? 'Admin' : 'Customer'} · {u.suspended ? 'Suspended' : 'Active'}
+                    {u.admin && u.name === 'Cinema staff' ? tr(u.name) : u.name} ·{' '}
+                    {tr(u.admin ? 'Admin' : 'Customer')} · {tr(u.suspended ? 'Suspended' : 'Active')}
                   </summary>
                   <p>{u.email}</p>
                   {u.id !== d.user?.id && (
                     <div className="row wraprow">
                       <button className="btn" onClick={() => access(u, true)}>
-                        End sessions
+                        {tr('End sessions')}
                       </button>
                       <button className="link danger" onClick={() => access(u)}>
-                        {u.suspended ? 'Restore' : 'Suspend'}
+                        {tr(u.suspended ? 'Restore' : 'Suspend')}
                       </button>
                     </div>
                   )}
@@ -1069,24 +1108,28 @@ function Directory({ data }: { data: StaffData }) {
                 <details className="panel" key={b.id}>
                   <summary>
                     {b.id} ·{' '}
-                    {status(
-                      b,
-                      d.shows.find((s) => s.id === b.show)!,
-                      d.now,
+                    {tr(
+                      status(
+                        b,
+                        d.shows.find((s) => s.id === b.show)!,
+                        d.now,
+                      ),
                     )}{' '}
-                    · {money(b.total)}
+                    · {tr(money(b.total))}
                   </summary>
                   <BookingRow b={b} />
-                  <p>Customer · {data.users.find((u) => u.id === b.owner)?.name}</p>
+                  <p>
+                    {tr('Customer ·')} {data.users.find((u) => u.id === b.owner)?.name}
+                  </p>
                   {data.attempts
                     .filter((a) => a.hold === b.hold)
                     .map((a, i) => (
                       <small key={i}>
-                        {dateLabel(a.stamp)} · {clock(a.stamp)} · {a.outcome}
+                        {tr(dateLabel(a.stamp))} · {tr(clock(a.stamp))} · {tr(a.outcome)}
                       </small>
                     ))}
                   <a className="link" href={'#admin/verify?ref=' + b.id}>
-                    Open verification
+                    {tr('Open verification')}
                   </a>
                 </details>
               ))}
@@ -1094,6 +1137,8 @@ function Directory({ data }: { data: StaffData }) {
   )
 }
 function Reports({ data }: { data: StaffData }) {
+  const tr = useText()
+
   const { d, id } = useApp()
   const [venue, pick] = useState(''),
     [movie, select] = useState(''),
@@ -1131,7 +1176,7 @@ function Reports({ data }: { data: StaffData }) {
         'Revenue (LKR)',
         'Checked in',
         'Cancelled',
-      ],
+      ].map(tr),
       ...orders.map((b) => {
         const s = index.get(b.show)!,
           { movie, venue, hall } = context(d, s)
@@ -1163,7 +1208,7 @@ function Reports({ data }: { data: StaffData }) {
       )
       .join('\r\n')
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+    a.href = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }))
     a.download = 'velora-simulated.csv'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 1000)
@@ -1174,29 +1219,29 @@ function Reports({ data }: { data: StaffData }) {
         <>
           <div className="fields">
             <Select
-              label="Cinema"
+              label={tr('Cinema')}
               value={venue}
               options={d.venues.map((v) => [v.id, v.name])}
-              all="All"
+              all={tr('All')}
               on={pick}
             />
             <Select
-              label="Film"
+              label={tr('Film')}
               value={movie}
               options={d.movies.map((m) => [m.id, m.title])}
-              all="All"
+              all={tr('All')}
               on={select}
             />
-            <Field label="From">
+            <Field label={tr('From')}>
               <input type="date" value={from} onChange={(e) => start(e.target.value)} />
             </Field>
-            <Field label="To">
+            <Field label={tr('To')}>
               <input type="date" value={until} onChange={(e) => end(e.target.value)} />
             </Field>
           </div>
           <button className="btn" onClick={exportData}>
             <Download />
-            Export simulated orders
+            {tr('Export simulated orders')}
           </button>
         </>
       )}
@@ -1217,14 +1262,16 @@ function Reports({ data }: { data: StaffData }) {
               ]),
         ].map(([k, v, to]) => (
           <a key={k} className="panel stack" href={'#admin/' + to}>
-            <small>{k}</small>
-            <h2>{v}</h2>
+            <small>{tr(String(k))}</small>
+            <h2>{tr(String(v))}</h2>
           </a>
         ))}
       </div>
       <small>
-        Updated {clock(d.now)} · Occupancy counts sold seats divided by sellable seats across the
-        selected screenings. Cancelled orders and temporary holds are excluded.
+        {tr('Updated')} {tr(clock(d.now))}{' '}
+        {tr(
+          '· Occupancy counts sold seats divided by sellable seats across the selected screenings. Cancelled orders and temporary holds are excluded.',
+        )}
       </small>
       <div className="cards reports">
         {Object.entries({
@@ -1236,7 +1283,7 @@ function Reports({ data }: { data: StaffData }) {
           'Monthly bookings': metric((s) => dateKey(s.start).slice(0, 7)),
         }).map(([title, values]) => (
           <div className="panel stack" key={title}>
-            <h3>{title}</h3>
+            <h3>{tr(title)}</h3>
             <Bars data={values} />
           </div>
         ))}
@@ -1246,11 +1293,13 @@ function Reports({ data }: { data: StaffData }) {
   )
 }
 function Heat({ seats }: { seats: string[] }) {
+  const tr = useText()
+
   const data = counts(seats),
     max = Math.max(1, ...Object.values(data))
   return (
     <div className="panel stack">
-      <h3>Sales by seat label</h3>
+      <h3>{tr('Sales by seat label')}</h3>
       <div className="map-scroll">
         {range(16).map((r) => (
           <div className="seat-row" key={r}>
@@ -1261,7 +1310,7 @@ function Heat({ seats }: { seats: string[] }) {
                 <span
                   key={id}
                   className="heat"
-                  title={id + ' · ' + n + ' sales'}
+                  title={tr(id + ' · ' + n + ' sales')}
                   style={{
                     background: 'rgb(245 199 107 / ' + (0.05 + (n / max) * 0.8) + ')',
                     color: n / max > 0.55 ? '#111' : 'inherit',

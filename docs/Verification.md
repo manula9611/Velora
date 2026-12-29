@@ -1,5 +1,16 @@
 # VELORA verification
 
+## Running the checks
+
+Build the app with `npm run build`. The [test commands](../README.md#development-and-checks) start isolated servers and write temporary evidence under `tmp/`. Use a separate test environment for booking and staff actions. Keep production checks read-only.
+
+- `npm test` covers domain rules, service transactions and language catalogue integrity.
+- `npm run test:competition` records expected and observed outcomes, browser versions, commit and build in `tmp/competition/results.json`. The 80 cases follow the 15 category counts in the project plan. Screen sizes and touch are emulated.
+- `npm run test:languages` checks both translated journeys, profile persistence, downloaded tickets, the offline wallet, cancellation and staff views. Names and editorial additions stay as supplied.
+- `npm run test:browser` exercises the two-session journey, registration, seat contention, PDF, QR, admission and the staff scheduling workflow.
+
+## Original local baseline
+
 Local demonstration build 1.0.0, checked on Windows on 29 December 2026 using Node.js 24.20.0, Next.js 16.5.3 and SQLite. Browser checks used Microsoft Edge under Playwright with independent browser contexts. The demonstrations used a separate disposable database.
 
 ## Results
@@ -27,7 +38,7 @@ Local demonstration build 1.0.0, checked on Windows on 29 December 2026 using No
 
 The ticket screenshots come from disposable test sessions. They do not validate against the main demo.
 
-## Remaining checks and scope
+## Limitations of the original local baseline
 
 - The optional PostgreSQL path has not been exercised against a running PostgreSQL instance. The local database and tests use SQLite.
 - Staff camera capture depends on device permissions. QR decoding and manual admission were tested. Live camera capture, physical Android and iOS devices, Firefox, screen readers and the plan's full 80-case and Lighthouse programme remain unverified.

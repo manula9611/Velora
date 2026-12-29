@@ -77,6 +77,24 @@
     <main></main>
     <a href="/#tickets">Refresh tickets online</a>
     <script>
+      const lang = localStorage.getItem('velora-language')
+      document.documentElement.lang = lang === 'සිංහල' ? 'si' : lang === 'தமிழ்' ? 'ta' : 'en'
+      const tr = (en, si, ta) => (lang === 'සිංහල' ? si : lang === 'தமிழ்' ? ta : en)
+      document.title = document.querySelector('h1').textContent = tr(
+        'Offline CinemaPass',
+        'නොබැඳි CinemaPass',
+        'இணையமில்லா CinemaPass',
+      )
+      document.querySelector('p').textContent = tr(
+        document.querySelector('p').textContent,
+        'සුරැකි පිටපත් යල් පැනිය හැක. කාර්ය මණ්ඩලය මාර්ගගතව පිවිසුම තහවුරු කළ යුතුය.',
+        'சேமித்த நகல்கள் காலாவதியாகலாம். ஊழியர்கள் இணையத்தில் நுழைவைச் சரிபார்க்க வேண்டும்.',
+      )
+      document.querySelector('a').textContent = tr(
+        'Refresh tickets online',
+        'මාර්ගගතව ටිකට් යාවත්කාලීන කරන්න',
+        'இணையத்தில் டிக்கெட்டைப் புதுப்பி',
+      )
       const root = document.querySelector('main')
       const key = 'velora-offline-v1'
       function render() {
@@ -85,7 +103,12 @@
         try {
           saved = JSON.parse(localStorage.getItem(key) || '[]').filter((t) => t.end > Date.now())
         } catch {}
-        if (!saved.length) root.textContent = 'No active passes saved on this device.'
+        if (!saved.length)
+          root.textContent = tr(
+            'No active passes saved on this device.',
+            'සක්‍රිය අවසරපත් සුරැකී නැත.',
+            'செயலில் உள்ள அட்டைகள் சேமிக்கப்படவில்லை.',
+          )
         for (const pass of saved) {
           const card = document.createElement('article')
           function add(tag, text) {
@@ -99,11 +122,18 @@
           add('p', pass.time)
           add('p', pass.seats)
           const img = add('img', '')
-          img.alt = 'Ticket QR'
+          img.alt = tr('Ticket QR', 'ටිකට් QR', 'டிக்கெட் QR')
           img.src = pass.qr
           add('code', pass.id)
-          add('small', 'Last checked ' + new Date(pass.checked).toLocaleString())
-          const remove = add('button', 'Remove from device')
+          add(
+            'small',
+            tr('Last checked ', 'අවසන් පරීක්ෂාව ', 'கடைசிச் சரிபார்ப்பு ') +
+              new Date(pass.checked).toLocaleString(document.documentElement.lang),
+          )
+          const remove = add(
+            'button',
+            tr('Remove from device', 'උපාංගයෙන් ඉවත් කරන්න', 'சாதனத்திலிருந்து நீக்கு'),
+          )
           remove.onclick = () => {
             localStorage.setItem(key, JSON.stringify(saved.filter((t) => t.id !== pass.id)))
             render()

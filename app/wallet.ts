@@ -1,3 +1,4 @@
+import { translate } from './i18n'
 import { Data, Booking, context, clock, dateLabel, status } from '../lib/model'
 const key = 'velora-offline-v1'
 type Pass = {
@@ -53,11 +54,12 @@ export async function keepPass(refresh: () => Promise<Data>, order: Booking, qr:
   if (!d.user || !latest || !show || show.cancelled || status(latest, show, d.now) !== 'Active')
     throw Error('Ticket inactive')
   const { movie, hall, venue } = context(d, show)
+  const local = (s: string) => translate(localStorage.getItem('velora-language') || 'English', s)
   const entry: Pass = {
     id: order.id,
     title: movie.title,
-    place: venue.name + ' · ' + hall.name,
-    time: dateLabel(show.start, true) + ' · ' + clock(show.start),
+    place: local(venue.name + ' · ' + hall.name),
+    time: local(dateLabel(show.start, true)) + ' · ' + clock(show.start),
     seats: order.seats.join(' · '),
     end: show.end,
     qr,

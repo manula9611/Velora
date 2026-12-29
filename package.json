@@ -8,6 +8,8 @@
     "start": "next start -H 127.0.0.1",
     "test": "tsx --test tests/*.test.ts",
     "check": "tsc --noEmit",
+    "test:competition": "node tests/preview.cjs competition",
+    "test:languages": "node tests/preview.cjs languages",
     "test:browser": "node tests/preview.cjs",
     "format": "prettier --write app lib tests *.json next.config.mjs"
   },

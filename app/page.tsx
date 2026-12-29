@@ -35,7 +35,7 @@ import {
   poster,
 } from './shared'
 import { syncWallet } from './wallet'
-import { translate } from './i18n'
+import { translate, languageName, languageCode, languages, Locale, useText } from './i18n'
 import { Home, Explore, Film, Venues, SchedulePage, Mood, Together } from './discover'
 const loading = () => (
   <div className="wrap">
@@ -71,9 +71,12 @@ const personal = [
   'admin',
 ]
 function Header({ search }: { search: () => void }) {
+  const tr = useText()
+
   const { d, path, login, appearance, theme, t, act } = useApp()
   const [menu, setMenu] = useState(false)
   const u = d.user
+  const { language, setLanguage } = useApp()
   const links = nav.map(([url, text]) => (
     <a
       href={'#' + url}
@@ -90,13 +93,32 @@ function Header({ search }: { search: () => void }) {
         <Brand />
         <nav className="desktop">{links}</nav>
         <div className="tools">
-          <button className="icon" aria-label={t('Search')} title="Search movies" onClick={search}>
+          <label className="language-picker">
+            <span aria-hidden="true">{tr(languageCode(language).toUpperCase())}</span>
+            <select
+              aria-label={t('Language')}
+              value={language}
+              onChange={(e) => setLanguage(languageName(e.target.value))}
+            >
+              {languages.map((l) => (
+                <option key={l} value={l} lang={languageCode(l)}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="icon"
+            aria-label={t('Search')}
+            title={tr('Search movies')}
+            onClick={search}
+          >
             <Search />
           </button>
           <button
             className="icon"
-            title={'Use ' + (theme === 'dark' ? 'light' : 'dark') + ' theme'}
-            aria-label="Toggle theme"
+            title={tr('Use ' + (theme === 'dark' ? 'light' : 'dark') + ' theme')}
+            aria-label={tr('Toggle theme')}
             onClick={() => appearance({ theme: theme === 'dark' ? 'light' : 'dark' })}
           >
             {theme === 'dark' ? <Sun /> : <Moon />}
@@ -107,13 +129,13 @@ function Header({ search }: { search: () => void }) {
               <a
                 href="#tickets"
                 className="icon ticket-shortcut"
-                title="My tickets"
-                aria-label="My tickets"
+                title={tr('My tickets')}
+                aria-label={tr('My tickets')}
               >
                 <Ticket />
               </a>
               <button className="user" onClick={() => setMenu(true)}>
-                <span>{u.name[0].toUpperCase()}</span>
+                <span>{tr(u.name[0].toUpperCase())}</span>
                 <ChevronDown size={15} />
               </button>
             </>
@@ -123,23 +145,32 @@ function Header({ search }: { search: () => void }) {
               {t('Sign in')}
             </button>
           )}
-          <button className="icon mobile" aria-label="Open menu" onClick={() => setMenu(true)}>
+          <button className="icon mobile" aria-label={tr('Open menu')} onClick={() => setMenu(true)}>
             <Menu />
           </button>
         </div>
       </div>
       {menu && (
-        <Modal title={u?.name || 'Menu'} close={() => setMenu(false)}>
+        <Modal title={u?.name || tr('Menu')} close={() => setMenu(false)}>
           <nav className="menu" onClick={() => setMenu(false)}>
             {links}
             <a href="#mood">MoodMatch</a>
+            <button className="menu-search" onClick={search}>
+              {t('Search movies')}
+            </button>
+            <button
+              className="menu-theme"
+              onClick={() => appearance({ theme: theme === 'dark' ? 'light' : 'dark' })}
+            >
+              {tr('Use ' + (theme === 'dark' ? 'light' : 'dark') + ' theme')}
+            </button>
             {u ? (
               <>
                 <a href="#account">{t('Account')}</a>
                 <a href="#tickets">{t('My tickets')}</a>
                 <a href="#watchlist">{t('Watchlist')}</a>
                 <a href="#profile">{t('Profile')}</a>
-                {u.admin && <a href="#admin">Cinema admin</a>}
+                {u.admin && <a href="#admin">{tr('Cinema admin')}</a>}
                 <button
                   onClick={async () => {
                     if (await act('auth/logout', {})) {
@@ -161,6 +192,8 @@ function Header({ search }: { search: () => void }) {
   )
 }
 function MobileDock() {
+  const tr = useText()
+
   const { path, t } = useApp()
   if (['seats', 'review', 'checkout', 'failed', 'admin'].includes(path)) return null
   const items = [
@@ -171,7 +204,7 @@ function MobileDock() {
     ['account', 'Profile', UserRound],
   ] as const
   return (
-    <nav aria-label="Mobile" className="dock">
+    <nav aria-label={tr('Mobile')} className="dock">
       {items.map(([url, label, Icon]) => (
         <a key={url} href={'#' + url} aria-current={path === url ? 'page' : undefined}>
           <Icon />
@@ -182,6 +215,8 @@ function MobileDock() {
   )
 }
 function Auth({ close, done }: { close: () => void; done?: () => void }) {
+  const tr = useText()
+
   const { d, act, busy } = useApp()
   const [reg, setReg] = useState(false),
     [visible, setVisible] = useState(false),
@@ -210,12 +245,12 @@ function Auth({ close, done }: { close: () => void; done?: () => void }) {
       >
         {reg && (
           <label>
-            Full name
+            {tr('Full name')}
             <input name="name" required autoComplete="name" maxLength={64} />
           </label>
         )}
         <label>
-          Email
+          {tr('Email')}
           <input
             name="email"
             type="email"
@@ -226,7 +261,7 @@ function Auth({ close, done }: { close: () => void; done?: () => void }) {
           />
         </label>
         <label>
-          Password
+          {tr('Password')}
           <div className="input-icon">
             <input
               type={visible ? 'text' : 'password'}
@@ -240,7 +275,7 @@ function Auth({ close, done }: { close: () => void; done?: () => void }) {
             <button
               type="button"
               className="icon"
-              aria-label={visible ? 'Hide password' : 'Show password'}
+              aria-label={tr(visible ? 'Hide password' : 'Show password')}
               onClick={() => setVisible(!visible)}
             >
               {visible ? <EyeOff /> : <Eye />}
@@ -249,25 +284,26 @@ function Auth({ close, done }: { close: () => void; done?: () => void }) {
         </label>
         {reg && (
           <small>
-            Use at least 8 characters and a demo-only password.{' '}
+            {tr('Use at least 8 characters and a demo-only password.')}{' '}
             <button type="button" className="link" onClick={() => setPrivacy(!privacy)}>
-              Privacy
+              {tr('Privacy')}
             </button>
             {privacy && (
               <p>
-                This demo stores account details, preferences and bookings on this server. Shared plans
-                reveal only screening filters. Use fictional information.
+                {tr(
+                  'This demo stores account details, preferences and bookings on this server. Shared plans reveal only screening filters. Use fictional information.',
+                )}
               </p>
             )}
           </small>
         )}
         {error && (
           <p className="error" role="alert">
-            {error}
+            {tr(error)}
           </p>
         )}
         <button className="btn primary" disabled={busy}>
-          {reg ? 'Create account' : 'Sign in'}
+          {tr(reg ? 'Create account' : 'Sign in')}
         </button>
         <button
           className="link"
@@ -277,26 +313,26 @@ function Auth({ close, done }: { close: () => void; done?: () => void }) {
             setError('')
           }}
         >
-          {reg ? 'Already registered? Sign in' : 'New to VELORA? Create an account'}
+          {tr(reg ? 'Already registered? Sign in' : 'New to VELORA? Create an account')}
         </button>
       </form>
       {d.demo && !reg && (
         <div className="stack demo">
-          <small>Explore with a sample account</small>
+          <small>{tr('Explore with a sample account')}</small>
           <div className="row">
             <button
               className="btn"
               disabled={busy}
               onClick={() => submit({ email: 'demo@velora.test', password: 'Movies27!' })}
             >
-              Demo customer
+              {tr('Demo customer')}
             </button>
             <button
               className="btn"
               disabled={busy}
               onClick={() => submit({ email: 'admin@velora.test', password: 'Cinema27!' })}
             >
-              Demo admin
+              {tr('Demo admin')}
             </button>
           </div>
         </div>
@@ -305,16 +341,21 @@ function Auth({ close, done }: { close: () => void; done?: () => void }) {
   )
 }
 function QuickSearch({ close }: { close: () => void }) {
+  const tr = useText()
+
   const { d } = useApp()
   const [q, set] = useState('')
   const recent = useRecent('velora-search')
   const results = d.movies.filter(
     (m) =>
       ['showing', 'soon'].includes(m.status) &&
-      [m.title, m.cast, m.genre].join(' ').toLowerCase().includes(q.trim().toLowerCase()),
+      [m.title, m.cast, m.genre, tr(m.genre), tr(m.language)]
+        .join(' ')
+        .toLowerCase()
+        .includes(q.trim().toLowerCase()),
   )
   return (
-    <Modal title="Search movies" close={close}>
+    <Modal title={tr('Search movies')} close={close}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -323,11 +364,11 @@ function QuickSearch({ close }: { close: () => void }) {
         }}
       >
         <input
-          aria-label="Movie search"
+          aria-label={tr('Movie search')}
           autoFocus
           value={q}
           onChange={(e) => set(e.target.value)}
-          placeholder="Search by title, actor or genre"
+          placeholder={tr('Search by title, actor or genre')}
           type="search"
         />
       </form>
@@ -346,31 +387,33 @@ function QuickSearch({ close }: { close: () => void }) {
           <div>
             <b>{m.title}</b>
             <small>
-              {m.genre} · {m.language}
+              {tr(m.genre)} · {tr(m.language)}
             </small>
           </div>
         </a>
       ))}
-      {!results.length && <p>No matches. Try another title or genre.</p>}
+      {!results.length && <p>{tr('No matches. Try another title or genre.')}</p>}
       <a className="btn primary" href={'#explore?q=' + encodeURIComponent(q.trim())} onClick={close}>
-        View all results
+        {tr('View all results')}
       </a>
     </Modal>
   )
 }
 function Screen() {
+  const tr = useText()
+
   const { path, d, login } = useApp()
   if (!d.user && personal.includes(path))
     return (
-      <Page title="Sign in to continue" narrow>
+      <Page title={tr('Sign in to continue')} narrow>
         <Empty
           action={
             <button className="btn primary" onClick={() => login()}>
-              Sign in
+              {tr('Sign in')}
             </button>
           }
         >
-          Access your reservations, tickets and saved films.
+          {tr('Access your reservations, tickets and saved films.')}
         </Empty>
       </Page>
     )
@@ -413,11 +456,11 @@ function Screen() {
         <Empty
           action={
             <a href="#home" className="btn">
-              Home
+              {tr('Home')}
             </a>
           }
         >
-          This page is unavailable.
+          {tr('This page is unavailable.')}
         </Empty>
       )
   }
@@ -432,6 +475,21 @@ export default function Cinema() {
     [search, find] = useState(false)
   const [notice, show] = useState<{ msg: string; undo?: () => void }>(),
     [theme, color] = useState('dark')
+  const [localLanguage, pickLanguage] = useState<import('./i18n').Language>('English')
+  const language = languageName(d?.user?.prefs.language || localLanguage)
+  const tr = (s: string) => translate(language, s)
+  useEffect(() => {
+    pickLanguage(languageName(localStorage.getItem('velora-language')))
+  }, [])
+  useEffect(() => {
+    document.documentElement.lang = languageCode(language)
+    document.title = 'VELORA · ' + translate(language, 'Cinema & tickets')
+    if (d) localStorage.setItem('velora-language', language)
+  }, [language, !!d])
+  async function setLanguage(next: import('./i18n').Language) {
+    if (d?.user && !(await act('profile', { language: next }))) return
+    pickLanguage(next)
+  }
   const offset = useRef(0),
     seq = useRef(0),
     last = useRef(''),
@@ -456,6 +514,8 @@ export default function Cinema() {
         offset.current = data.now - Date.now()
         tick(data.now)
         syncWallet(data)
+        // Preserve the profile language on this browser when the session ends.
+        if (data.user?.prefs.language) pickLanguage(languageName(data.user.prefs.language))
         set(data)
         setOffline(false)
       }
@@ -555,15 +615,15 @@ export default function Cinema() {
             {offline ? (
               <div className="row wraprow">
                 <button className="btn primary" onClick={() => refresh().catch(() => {})}>
-                  Connection unavailable · Retry
+                  {tr('Connection unavailable · Retry')}
                 </button>
                 <a className="btn glass" href="/wallet/pass.html">
-                  Offline wallet
+                  {tr('Offline wallet')}
                 </a>
               </div>
             ) : (
               <div role="status" className="kicker">
-                Loading showtimes…
+                {tr('Loading showtimes…')}
               </div>
             )}
           </div>
@@ -583,75 +643,79 @@ export default function Cinema() {
     else void change()
   }
   return (
-    <AppContext.Provider
-      value={{
-        d,
-        path,
-        id,
-        query,
-        now,
-        act,
-        busy,
-        theme,
-        appearance,
-        toast,
-        login,
-        save,
-        refresh,
-        t: (k) => translate(d.user?.prefs.language, k),
-      }}
-    >
-      <Header search={() => find(true)} />
-      {offline && (
-        <div className="offline">
-          Offline · Availability may have changed.{' '}
-          <button className="link" onClick={() => refresh().catch(() => {})}>
-            Reconnect
-          </button>
-        </div>
-      )}
-      {d.hold && d.hold.expires > now && !['review', 'checkout', 'failed'].includes(path) && (
-        <a className="resume row" href={'#review/' + d.hold.id}>
-          Resume checkout · {d.hold.seats.join(', ')} <Countdown end={d.hold.expires} />
-        </a>
-      )}
-      <main data-view={path} key={url}>
-        <Screen />
-      </main>
-      <footer className="wrap between wraprow">
-        <Brand />
-        <nav className="row wraprow">
-          <a href="#about">About</a>
-          <a href="#help">Help & FAQ</a>
-          <a href="#privacy">Privacy & demo</a>
-          <a href="#tickets">My tickets</a>
-          <a href="#admin">Staff</a>
-        </nav>
-        <small>© VELORA · Sri Lanka</small>
-      </footer>
-      <MobileDock />
-      {auth && <Auth close={() => sign(null)} done={auth.done} />}
-      {search && <QuickSearch close={() => find(false)} />}
-      {notice && (
-        <div role="status" className="toast row">
-          <CheckCircle2 size={18} />
-          {notice.msg}
-          {notice.undo && (
-            <button
-              className="link"
-              onClick={() => {
-                notice.undo?.()
-                show(undefined)
-              }}
-            >
-              Undo
+    <Locale.Provider value={language}>
+      <AppContext.Provider
+        value={{
+          d,
+          path,
+          id,
+          query,
+          now,
+          act,
+          busy,
+          theme,
+          appearance,
+          toast,
+          login,
+          save,
+          refresh,
+          language,
+          setLanguage,
+          t: tr,
+        }}
+      >
+        <Header search={() => find(true)} />
+        {offline && (
+          <div className="offline">
+            {tr('Offline · Availability may have changed.')}{' '}
+            <button className="link" onClick={() => refresh().catch(() => {})}>
+              {tr('Reconnect')}
             </button>
-          )}
-          <button aria-label="Dismiss" className="icon" onClick={() => show(undefined)}>
-            <X />
-          </button>
-        </div>
-      )}
-    </AppContext.Provider>
+          </div>
+        )}
+        {d.hold && d.hold.expires > now && !['review', 'checkout', 'failed'].includes(path) && (
+          <a className="resume row" href={'#review/' + d.hold.id}>
+            {tr('Resume checkout ·')} {tr(d.hold.seats.join(', '))} <Countdown end={d.hold.expires} />
+          </a>
+        )}
+        <main data-view={path} key={url}>
+          <Screen />
+        </main>
+        <footer className="wrap between wraprow">
+          <Brand />
+          <nav className="row wraprow">
+            <a href="#about">{tr('About')}</a>
+            <a href="#help">{tr('Help & FAQ')}</a>
+            <a href="#privacy">{tr('Privacy & demo')}</a>
+            <a href="#tickets">{tr('My tickets')}</a>
+            <a href="#admin">{tr('Staff')}</a>
+          </nav>
+          <small>{tr('© VELORA · Sri Lanka')}</small>
+        </footer>
+        <MobileDock />
+        {auth && <Auth close={() => sign(null)} done={auth.done} />}
+        {search && <QuickSearch close={() => find(false)} />}
+        {notice && (
+          <div role="status" className="toast row">
+            <CheckCircle2 size={18} />
+            {tr(notice.msg)}
+            {notice.undo && (
+              <button
+                className="link"
+                onClick={() => {
+                  notice.undo?.()
+                  show(undefined)
+                }}
+              >
+                {tr('Undo')}
+              </button>
+            )}
+            <button aria-label={tr('Dismiss')} className="icon" onClick={() => show(undefined)}>
+              <X />
+            </button>
+          </div>
+        )}
+      </AppContext.Provider>
+    </Locale.Provider>
   )
 }

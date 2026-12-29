@@ -1,0 +1,211 @@
+.language-picker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.language-picker select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+}
+.language-picker:focus-within {
+  outline: 2px solid var(--accent);
+  border-radius: 8px;
+}
+html:not(:lang(en)) :is(h1, h2, h3, button, a, .kicker, .btn, label, select, summary, small, p) {
+  line-height: 1.6;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+html:not(:lang(en)) :is(.hero, .detail) h1 {
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+html:not(:lang(en)) :is(.btn, .signin, .chip) {
+  white-space: normal;
+  min-width: 0;
+  flex-shrink: 1;
+  padding-block: 8px;
+}
+html:not(:lang(en)) .hero .actions .icon {
+  flex: none;
+}
+html:not(:lang(en)) .desktop {
+  gap: 1.3vw;
+}
+html:not(:lang(en)) .desktop a {
+  font-size: 13px;
+}
+html:not(:lang(en)) .shelfbar {
+  flex-wrap: wrap;
+}
+html:not(:lang(en)) .quick-show {
+  gap: 6px;
+}
+html:not(:lang(en)) :is(.meta, .between, .legend, .wraprow) {
+  flex-wrap: wrap;
+}
+html:not(:lang(en)) .quick-show .between {
+  flex-wrap: nowrap;
+}
+html:not(:lang(en)) .admin-grid nav a {
+  white-space: normal;
+}
+html:not(:lang(en)) :is(.row, .between, .stack, .show) > * {
+  min-width: 0;
+}
+html:not(:lang(en)) .subnav a {
+  flex-shrink: 0;
+}
+html:not(:lang(en)) .steps {
+  font-size: 13px;
+}
+html:not(:lang(en)) .steps b {
+  flex: none;
+}
+html:not(:lang(en)) .tabs button {
+  font-size: 13px;
+}
+@media (max-width: 1200px) {
+  html:not(:lang(en)) .desktop {
+    display: none;
+  }
+  html:not(:lang(en)) .tools .mobile {
+    display: flex;
+  }
+  html:not(:lang(en)) .admin-grid nav a {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 767px) {
+  .language-picker {
+    min-width: 35px;
+  }
+  html:not(:lang(en)) .signin {
+    font-size: 11px;
+    max-width: 102px;
+    padding-inline: 6px;
+  }
+  html:not(:lang(en)) .dock a {
+    font-size: 10px;
+  }
+  html:not(:lang(en)) .steps li {
+    flex-direction: column;
+    flex: 1;
+    text-align: center;
+    gap: 5px;
+  }
+  html:not(:lang(en)) .steps li:after {
+    display: none;
+  }
+  html:not(:lang(en)) .steps {
+    gap: 6px;
+    align-items: start;
+    font-size: 11px;
+  }
+  html:not(:lang(en)) .actions .btn:not(.icon) {
+    flex: 1;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  html:not(:lang(en)) .shelfbar .tabs button {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  html:not(:lang(en)) .shelfbar .tabs button svg {
+    display: none;
+  }
+  html:not(:lang(en)) .quick-show .between:first-child {
+    flex-wrap: wrap;
+  }
+  html:not(:lang(en)) .live-label {
+    font-size: 10px;
+  }
+  html:not(:lang(en)) .poster-next {
+    font-size: 10px;
+  }
+  html:not(:lang(en)) :is(.fields, .compact .fields) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html:not(:lang(en)) .toast {
+    max-width: 94vw;
+  }
+  html:not(:lang(en)) .btn {
+    font-size: 13px;
+  }
+  html:not(:lang(en)) .map-panel > .between {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 420px) {
+  .tools .icon:has(.lucide-sun, .lucide-moon) {
+    display: none;
+  }
+  html:not(:lang(en)) header .brand {
+    font-size: 14px;
+    gap: 4px;
+  }
+  html:not(:lang(en)) header .brand svg {
+    width: 21px;
+  }
+  html:not(:lang(en)) .tools .icon {
+    min-width: 31px;
+  }
+  html:not(:lang(en)) .signin {
+    margin: 0;
+  }
+}
+@media (max-width: 365px) {
+  header .brand {
+    font-size: 13px;
+  }
+  html:not(:lang(en)) .tools .icon:has(.lucide-search) {
+    display: none;
+  }
+}
+
+.menu .menu-search,
+.menu .menu-theme {
+  display: none;
+}
+@media (max-width: 420px) {
+  .menu .menu-theme {
+    display: block;
+  }
+}
+@media (max-width: 365px) {
+  html:not(:lang(en)) .menu .menu-search {
+    display: block;
+  }
+}
+
+/* Switch to the compact navigation when text is enlarged independently of the viewport. */
+header {
+  container-type: inline-size;
+}
+@container (max-width: 64em) {
+  header .desktop {
+    display: none;
+  }
+  header .tools .mobile {
+    display: flex;
+  }
+}
+html:not(:lang(en)) .dates button {
+  flex-basis: max-content;
+}
+html:not(:lang(en)) .page > .stack:has(> .dates) > .fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr));
+}
+html:not(:lang(en)) .field :is(select, input:not([type='checkbox'], [type='radio'])) {
+  min-height: max(46px, 2.9em);
+}

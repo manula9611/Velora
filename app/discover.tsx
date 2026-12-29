@@ -1,4 +1,5 @@
 'use client'
+import { useText } from './i18n'
 import { groupResults, nextScreenings } from '../lib/planning'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -89,6 +90,8 @@ function rank(d: Data, m: Movie) {
   }
 }
 function NextShow({ movie }: { movie: Movie }) {
+  const tr = useText()
+
   const { d, t } = useApp()
   const s = useMemo(() => nextScreenings(d).get(movie.id), [d, movie.id])
   if (!s) return null
@@ -99,21 +102,21 @@ function NextShow({ movie }: { movie: Movie }) {
         <span className="live-label">
           <i /> {t('Next show')}
         </span>
-        <span>{dateKey(s.start) === dateKey(d.now) ? t('Today') : dateLabel(s.start)}</span>
+        <span>{tr(dateKey(s.start) === dateKey(d.now) ? t('Today') : dateLabel(s.start))}</span>
       </div>
       <div className="between">
         <strong>
-          {clock(s.start)} <span>– {finish(s)}</span>
+          {tr(clock(s.start))} <span>– {tr(finish(s))}</span>
         </strong>
         <ArrowRight size={20} />
       </div>
       <div className="row">
         <MapPin size={15} />
-        {venue.name} · {hall.name} · {s.format}
+        {tr(venue.name)} · {tr(hall.name)} · {s.format}
       </div>
       <div className="between">
         <span>
-          {t('Standard')} · {money(s.prices.Standard)}
+          {t('Standard')} · {tr(money(s.prices.Standard))}
         </span>
         <b>{t('Choose seats')}</b>
       </div>
@@ -121,12 +124,14 @@ function NextShow({ movie }: { movie: Movie }) {
   )
 }
 function Feature({ movies }: { movies: Movie[] }) {
+  const tr = useText()
+
   const { d, save, t } = useApp()
   const [at, slide] = useState(0)
   const m = movies[at % movies.length],
     saved = d.user?.watchlist.includes(m.id)
   return (
-    <section className="hero" aria-label="Featured films">
+    <section className="hero" aria-label={tr('Featured films')}>
       <Backdrop src={wide(m)} key={m.id} />
       <div className="wrap hero-content">
         <div className="feature-copy" key={m.id}>
@@ -135,17 +140,17 @@ function Feature({ movies }: { movies: Movie[] }) {
           <div className="meta row">
             <span className="rating">
               <Star size={17} fill="currentColor" />
-              {m.score.toFixed(1)}
+              {tr(m.score.toFixed(1))}
             </span>
             <i />
-            {m.genre}
+            {tr(m.genre)}
             <i />
-            {duration(m.runtime)}
+            {tr(duration(m.runtime))}
             <i />
-            {m.language}
-            <span className="cert">{m.rating}</span>
+            {tr(m.language)}
+            <span className="cert">{tr(m.rating)}</span>
           </div>
-          <p>{m.synopsis}</p>
+          <p>{tr(m.synopsis)}</p>
           <div className="actions row">
             <a className="btn primary" href={'#film/' + m.id}>
               <Ticket size={20} />
@@ -157,8 +162,8 @@ function Feature({ movies }: { movies: Movie[] }) {
             </a>
             <button
               className="btn glass icon"
-              aria-label={saved ? 'Remove featured film from watchlist' : 'Save featured film'}
-              title="Watchlist"
+              aria-label={tr(saved ? 'Remove featured film from watchlist' : 'Save featured film')}
+              title={tr('Watchlist')}
               onClick={() => save(m)}
             >
               {saved ? <BookmarkCheck className="gold" /> : <Bookmark />}
@@ -170,7 +175,7 @@ function Feature({ movies }: { movies: Movie[] }) {
           <div className="dots row">
             {movies.map((film, i) => (
               <button
-                aria-label={'Feature ' + film.title}
+                aria-label={tr('Feature ' + film.title)}
                 aria-pressed={i === at}
                 className={i === at ? 'on' : ''}
                 key={film.id}
@@ -183,14 +188,14 @@ function Feature({ movies }: { movies: Movie[] }) {
               <b>0{at + 1}</b> / 0{movies.length}
             </span>
             <button
-              aria-label="Previous featured movie"
+              aria-label={tr('Previous featured movie')}
               className="icon circle"
               onClick={() => slide((at + movies.length - 1) % movies.length)}
             >
               <ChevronLeft />
             </button>
             <button
-              aria-label="Next featured movie"
+              aria-label={tr('Next featured movie')}
               className="icon circle"
               onClick={() => slide((at + 1) % movies.length)}
             >
@@ -203,6 +208,8 @@ function Feature({ movies }: { movies: Movie[] }) {
   )
 }
 export function Home() {
+  const tr = useText()
+
   const { d, t } = useApp()
   const [tab, set] = useState(0)
   const recent = useRecent('velora-recent')
@@ -245,15 +252,15 @@ export function Home() {
             <Sparkles />
             <div>
               <h3>MoodMatch</h3>
-              <small>Find a film that fits your mood</small>
+              <small>{tr('Find a film that fits your mood')}</small>
             </div>
             <ArrowRight />
           </a>
           <a href="#together">
             <UsersRound />
             <div>
-              <h3>Together</h3>
-              <small>Plan a night out within your budget</small>
+              <h3>{tr('Together')}</h3>
+              <small>{tr('Plan a night out within your budget')}</small>
             </div>
             <ArrowRight />
           </a>
@@ -261,7 +268,7 @@ export function Home() {
             <Clock3 />
             <div>
               <h3>TimeMatch</h3>
-              <small>Choose when you need to finish</small>
+              <small>{tr('Choose when you need to finish')}</small>
             </div>
             <ArrowRight />
           </a>
@@ -269,7 +276,7 @@ export function Home() {
         {!!upcoming.length && (
           <>
             <div className="between">
-              <h2>Today’s screenings</h2>
+              <h2>{tr('Today’s screenings')}</h2>
               <LinkMore href="showtimes" />
             </div>
             <Shows shows={upcoming} />
@@ -286,7 +293,7 @@ export function Home() {
         ].map(({ name, list }) =>
           list.length ? (
             <section key={name} className="stack">
-              <h2>{name}</h2>
+              <h2>{tr(name)}</h2>
               <Movies shelf movies={list.slice(0, 6)} />
             </section>
           ) : null,
@@ -296,6 +303,8 @@ export function Home() {
   )
 }
 export function Explore() {
+  const tr = useText()
+
   const { d, path, query } = useApp()
   const key = path + '?' + query.toString()
   const [q, setQ] = useRemember(key + '-q', query.get('q') || ''),
@@ -310,7 +319,13 @@ export function Explore() {
   const times = schedule(d)
   const change = (key: string, v: string) => filter({ ...f, [key]: v })
   const inputs = (key: string, label: string, options: (string | [string, string])[], all = 'Any') => (
-    <Select label={label} value={f[key] || ''} options={options} all={all} on={(v) => change(key, v)} />
+    <Select
+      label={tr(label)}
+      value={f[key] || ''}
+      options={options}
+      all={tr(all)}
+      on={(v) => change(key, v)}
+    />
   )
   const visible = d.movies.filter((m) => m.status === 'showing' || m.status === 'soon')
   const results = visible.filter((m) => {
@@ -320,7 +335,10 @@ export function Explore() {
     )
       return false
     if (
-      ![m.title, m.cast, m.genre, m.director].join(' ').toLowerCase().includes(q.trim().toLowerCase())
+      ![m.title, m.cast, m.genre, m.director, tr(m.genre), tr(m.language)]
+        .join(' ')
+        .toLowerCase()
+        .includes(q.trim().toLowerCase())
     )
       return false
     if (
@@ -370,7 +388,7 @@ export function Explore() {
   results.sort((a, b) => value(a) - value(b))
   const open = Object.entries(f).filter(([, v]) => v)
   const venues = q.trim()
-    ? d.venues.filter((v) => v.name.toLowerCase().includes(q.trim().toLowerCase()))
+    ? d.venues.filter((v) => (v.name + ' ' + tr(v.name)).toLowerCase().includes(q.trim().toLowerCase()))
     : []
   return (
     <Page
@@ -388,20 +406,20 @@ export function Explore() {
             <input
               type="search"
               value={q}
-              aria-label="Search films"
-              placeholder="Search by title, actor or genre"
+              aria-label={tr('Search films')}
+              placeholder={tr('Search by title, actor or genre')}
               onChange={(e) => setQ(e.target.value)}
             />
             {!q && <Search />}
           </div>
           <button className="btn" onClick={() => expand(!more)}>
             <SlidersHorizontal />
-            Filters {open.length || ''}
+            {tr('Filters')} {open.length || ''}
           </button>
         </div>
         <div className="fields">
           <Select
-            label="Status"
+            label={tr('Status')}
             value={mode}
             on={setMode}
             options={['All films', 'Now showing', 'Coming soon']}
@@ -410,7 +428,7 @@ export function Explore() {
           {inputs('language', 'Language', languages)}
           {inputs('cinema', 'Cinema', branches(d), 'All cinemas')}
           <Select
-            label="Sort by"
+            label={tr('Sort by')}
             value={sort}
             on={order}
             options={[
@@ -433,7 +451,7 @@ export function Explore() {
               {inputs('rating', 'Age rating', [...new Set(visible.map((m) => m.rating))])}
               {inputs('format', 'Format', [...new Set(times.map((s) => s.format))])}
               {inputs('subtitles', 'Subtitles', [...new Set(visible.map((m) => m.subtitles))])}
-              <Field label="Starts after">
+              <Field label={tr('Starts after')}>
                 <input
                   type="time"
                   value={f.time || ''}
@@ -441,7 +459,7 @@ export function Explore() {
                 />
               </Field>
               {['duration', 'price', 'seats'].map((k, i) => (
-                <Field key={k} label={['Max minutes', 'Max LKR per adult', 'Seats available'][i]}>
+                <Field key={k} label={tr(['Max minutes', 'Max LKR per adult', 'Seats available'][i])}>
                   <input
                     type="number"
                     min={1}
@@ -457,11 +475,11 @@ export function Explore() {
           <div className="row wraprow">
             {open.map(([k, v]) => (
               <button className="chip" key={k} onClick={() => change(k, '')}>
-                {k} · {d.venues.find((b) => b.id === v)?.name || v} ×
+                {tr(k)} · {tr(d.venues.find((b) => b.id === v)?.name || v)} ×
               </button>
             ))}
             <button className="link" onClick={() => filter({})}>
-              Clear all
+              {tr('Clear all')}
             </button>
           </div>
         )}
@@ -471,13 +489,13 @@ export function Explore() {
           {venues.map((v) => (
             <a href={'#cinemas/' + v.id} key={v.id} className="btn">
               <MapPin />
-              {v.name}
+              {tr(v.name)}
             </a>
           ))}
         </div>
       )}
       <div aria-live="polite" className="muted">
-        {results.length} films
+        {results.length} {tr('films')}
       </div>
       {results.length ? (
         <Movies movies={results} reason={sort === 'For you' ? (m) => rank(d, m).reason : undefined} />
@@ -492,23 +510,29 @@ export function Explore() {
                 setMode('All films')
               }}
             >
-              Reset filters
+              {tr('Reset filters')}
             </button>
           }
         >
-          No results.{' '}
-          {open.length
-            ? 'Try removing the ' + open.at(-1)?.[0] + ' filter.'
-            : 'Try another title or check the spelling.'}
+          {tr('No results.')}{' '}
+          {tr(
+            open.length
+              ? tr('Try removing this filter') + ' · ' + tr(open.at(-1)![0])
+              : 'Try another title or check the spelling.',
+          )}
         </Empty>
       )}
     </Page>
   )
 }
 function Shows({ shows }: { shows: Screening[] }) {
+  const tr = useText()
+
   const { d, t } = useApp()
   if (!shows.length)
-    return <Empty>No upcoming screenings match this selection. Try another day or cinema.</Empty>
+    return (
+      <Empty>{tr('No upcoming screenings match this selection. Try another day or cinema.')}</Empty>
+    )
   return (
     <div className="shows">
       {shows.map((s) => {
@@ -520,26 +544,28 @@ function Shows({ shows }: { shows: Screening[] }) {
               <div>
                 <h3>{m.title}</h3>
                 <small>
-                  {s.language} · {s.format} · {m.rating}
+                  {tr(s.language)} · {s.format} · {tr(m.rating)}
                 </small>
               </div>
             </a>
             <div>
               <b>
-                {venue.name} · {hall.name}
+                {tr(venue.name)} · {tr(hall.name)}
               </b>
-              <small>{s.trailers} min trailers included</small>
+              <small>
+                {s.trailers} {tr('min trailers included')}
+              </small>
             </div>
             <div>
               <strong>
-                {clock(s.start)} – {finish(s)}
+                {tr(clock(s.start))} – {tr(finish(s))}
               </strong>
-              <small>{dateLabel(s.start)}</small>
+              <small>{tr(dateLabel(s.start))}</small>
             </div>
             <div>
-              <b>{money(s.prices.Standard)}</b>
+              <b>{tr(money(s.prices.Standard))}</b>
               <small className={left < 10 ? 'gold' : ''}>
-                {left ? left + ' seats left' : s.held.length ? 'Fully held' : 'Sold out'}
+                {tr(left ? left + ' seats left' : s.held.length ? 'Fully held' : 'Sold out')}
               </small>
             </div>
             {left ? (
@@ -549,7 +575,7 @@ function Shows({ shows }: { shows: Screening[] }) {
               </a>
             ) : (
               <button className="btn" disabled>
-                Unavailable
+                {tr('Unavailable')}
               </button>
             )}
           </article>
@@ -559,6 +585,8 @@ function Shows({ shows }: { shows: Screening[] }) {
   )
 }
 function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
+  const tr = useText()
+
   const { d, query } = useApp()
   const key = 'schedule-' + (movie || 'all') + '-' + (venue || 'all') + '-' + (d.user?.id || 'guest')
   const [mid, pick] = useRemember(key + '-movie', movie || ''),
@@ -578,7 +606,7 @@ function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
     <div className="stack">
       <Dates value={date} on={select} />
       <div className="fields">
-        <Field label="Screening date">
+        <Field label={tr('Screening date')}>
           <input
             type="date"
             min={dateKey(d.now)}
@@ -588,28 +616,36 @@ function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
         </Field>
         {!movie && (
           <Select
-            label="Movie"
+            label={tr('Movie')}
             value={mid}
             on={pick}
-            all="All movies"
+            all={tr('All movies')}
             options={showing(d).map((m) => [m.id, m.title])}
           />
         )}
         {!venue && (
-          <Select label="Cinema" value={vid} on={set} options={branches(d)} all="All cinemas" />
+          <Select
+            label={tr('Cinema')}
+            value={vid}
+            on={set}
+            options={branches(d)}
+            all={tr('All cinemas')}
+          />
         )}
-        <Field label="Earliest start">
+        <Field label={tr('Earliest start')}>
           <input type="time" value={from} onChange={(e) => start(e.target.value)} />
         </Field>
-        <Field label="Finish by">
+        <Field label={tr('Finish by')}>
           <input type="time" value={until} onChange={(e) => end(e.target.value)} />
         </Field>
       </div>
       <div className="between wraprow">
-        <small>{results.length} screenings · Sri Lanka time · Standard adult prices</small>
+        <small>
+          {results.length} {tr('screenings · Sri Lanka time · Standard adult prices')}
+        </small>
         {!results.length && next && (
           <button className="link" onClick={() => select(dateKey(next.start))}>
-            Next show · {dateLabel(next.start)}
+            {tr('Next show ·')} {tr(dateLabel(next.start))}
           </button>
         )}
       </div>
@@ -618,22 +654,24 @@ function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
   )
 }
 export function SchedulePage() {
+  const tr = useText()
+
   const { id, d } = useApp()
   const m = d.movies.find((m) => m.id === id)
   return (
     <Page
-      title={m?.title || 'Showtimes'}
+      title={tr(m?.title || 'Showtimes')}
       eyebrow={m ? 'Choose a showtime' : 'Plan your visit'}
       actions={
         <a className="btn" href="#together">
           <UsersRound />
-          Together
+          {tr('Together')}
         </a>
       }
     >
       {m && (
         <a className="link" href={'#film/' + id}>
-          Movie details
+          {tr('Movie details')}
         </a>
       )}
       <Schedule movie={m?.id} />
@@ -641,10 +679,12 @@ export function SchedulePage() {
   )
 }
 export function Film() {
+  const tr = useText()
+
   const { id, d, save, toast } = useApp()
   const m = d.movies.find((m) => m.id === id)
   useRecent('velora-recent', m?.id)
-  if (!m) return <Empty>Film unavailable.</Empty>
+  if (!m) return <Empty>{tr('Film unavailable.')}</Empty>
   const saved = d.user?.watchlist.includes(m.id)
   const shows = schedule(d).filter((s) => s.movie === id)
   const similar = showing(d)
@@ -657,33 +697,35 @@ export function Film() {
         <div className="wrap row">
           <img className="detailposter" src={poster(m)} alt="" />
           <div className="stack">
-            <div className="kicker">{m.status === 'soon' ? 'Coming soon' : 'Movie details'}</div>
+            <div className="kicker">{tr(m.status === 'soon' ? 'Coming soon' : 'Movie details')}</div>
             <h1>{m.title}</h1>
             <div className="meta row wraprow">
               {m.score > 0 && (
                 <span className="rating">
                   <Star size={16} fill="currentColor" />
-                  {m.score.toFixed(1)}
+                  {tr(m.score.toFixed(1))}
                 </span>
               )}
-              {m.genre} · {duration(m.runtime)} · {m.language} <span className="cert">{m.rating}</span>
+              {tr(m.genre)} · {tr(duration(m.runtime))} · {tr(m.language)}{' '}
+              <span className="cert">{tr(m.rating)}</span>
             </div>
-            <p>{m.synopsis}</p>
+            <p>{tr(m.synopsis)}</p>
             <details>
-              <summary>Cast & details</summary>
+              <summary>{tr('Cast & details')}</summary>
               <p>
-                Directed by {m.director} · Starring {m.cast}
+                {tr('Directed by')} {m.director} {tr('· Starring')} {m.cast}
               </p>
               <p>
-                Released {dateLabel(m.release, true)} · Subtitles in {m.subtitles}
+                {tr('Released')} {tr(dateLabel(m.release, true))} {tr('· Subtitles in')}{' '}
+                {tr(m.subtitles)}
               </p>
               {shows.length > 0 && (
                 <p>
-                  {[...new Set(shows.map((s) => s.format))].join(' / ')} · From{' '}
-                  {money(Math.min(...shows.map((s) => s.prices.Standard)))} per adult
+                  {tr([...new Set(shows.map((s) => s.format))].join(' / '))} {tr('· From')}{' '}
+                  {tr(money(Math.min(...shows.map((s) => s.prices.Standard))))} {tr('per adult')}
                 </p>
               )}
-              <small>{m.credits}</small>
+              <small>{tr(m.credits)}</small>
             </details>
             <div className="row wraprow">
               {m.status === 'showing' && (
@@ -693,16 +735,16 @@ export function Film() {
                 >
                   {' '}
                   <Ticket />
-                  Showtimes
+                  {tr('Showtimes')}
                 </button>
               )}
               <button className="btn glass" onClick={() => save(m)}>
                 {saved ? <BookmarkCheck /> : <Bookmark />}
-                {saved ? 'Saved' : 'Watchlist'}
+                {tr(saved ? 'Saved' : 'Watchlist')}
               </button>
               <button className="btn glass" onClick={() => copy('film/' + id, toast)}>
                 <Share2 />
-                Share
+                {tr('Share')}
               </button>
             </div>
           </div>
@@ -710,33 +752,39 @@ export function Film() {
       </section>
       <div className="wrap page stack">
         {m.status === 'soon' ? (
-          <Empty>Opens {dateLabel(m.release, true)}. Save to your watchlist for release alerts.</Empty>
+          <Empty>
+            {tr('Opens')} {tr(dateLabel(m.release, true))}
+            {tr('. Save to your watchlist for release alerts.')}
+          </Empty>
         ) : (
           <>
-            <h2 id="times">Showtimes</h2>
+            <h2 id="times">{tr('Showtimes')}</h2>
             <Schedule movie={m.id} />
           </>
         )}
-        <h2>More to explore</h2>
+        <h2>{tr('More to explore')}</h2>
         <Movies shelf movies={similar.slice(0, 6)} />
       </div>
     </>
   )
 }
 export function Venues() {
+  const tr = useText()
+
   const { d, id, act, login, toast } = useApp()
   const [q, type] = useState(''),
     [tag, filter] = useState('')
   const v = d.venues.find((b) => b.id === id)
   const count = (id: string) => d.halls.filter((h) => h.venue === id).length
   const results = d.venues.filter(
-    (v) => v.name.toLowerCase().includes(q.toLowerCase()) && v.amenities.includes(tag),
+    (v) =>
+      (v.name + ' ' + tr(v.name)).toLowerCase().includes(q.toLowerCase()) && v.amenities.includes(tag),
   )
   if (v)
     return (
       <Page
-        title={v.name}
-        eyebrow="VELORA Cinemas"
+        title={tr(v.name)}
+        eyebrow={tr('VELORA Cinemas')}
         actions={
           <button
             className="btn"
@@ -749,20 +797,21 @@ export function Venues() {
             }}
           >
             <MapPin />
-            {d.user?.prefs.branch === v.id ? 'Preferred cinema' : 'Set as preferred'}
+            {tr(d.user?.prefs.branch === v.id ? 'Preferred cinema' : 'Set as preferred')}
           </button>
         }
       >
         <div className="panel stack">
           <h3>{v.address}</h3>
           <p>
-            {count(v.id)} halls · {v.amenities}
+            {count(v.id)} {tr('halls ·')} {tr(v.amenities)}
           </p>
           <details>
-            <summary>Access details</summary>
+            <summary>{tr('Access details')}</summary>
             <p>
-              Use the main entrance for the ticket desk. Wheelchair and companion positions are marked
-              in the seat map for each hall.
+              {tr(
+                'Use the main entrance for the ticket desk. Wheelchair and companion positions are marked in the seat map for each hall.',
+              )}
             </p>
           </details>
         </div>
@@ -772,29 +821,29 @@ export function Venues() {
           <Empty
             action={
               <a className="btn" href="#cinemas">
-                Other cinemas
+                {tr('Other cinemas')}
               </a>
             }
           >
-            Temporarily closed.
+            {tr('Temporarily closed.')}
           </Empty>
         )}
       </Page>
     )
   return (
-    <Page title="Cinemas" eyebrow="Our locations">
+    <Page title={tr('Cinemas')} eyebrow={tr('Our locations')}>
       <div className="fields">
-        <Field label="Town">
+        <Field label={tr('Town')}>
           <input
             type="search"
-            placeholder="Search by town"
+            placeholder={tr('Search by town')}
             value={q}
             onChange={(e) => type(e.target.value)}
           />
         </Field>
         <Select
-          label="Amenities"
-          all="All"
+          label={tr('Amenities')}
+          all={tr('All')}
           options={['Step-free entry', 'Premium', '3D', 'Parking']}
           value={tag}
           on={filter}
@@ -807,10 +856,10 @@ export function Venues() {
               <MapPin className="gold" />
               <ArrowRight />
             </div>
-            <h2>{v.name}</h2>
+            <h2>{tr(v.name)}</h2>
             <p>{v.address}</p>
             <small>
-              {v.open ? count(v.id) + ' halls' : 'Closed'} · {v.amenities}
+              {tr(v.open ? count(v.id) + ' halls' : 'Closed')} · {tr(v.amenities)}
             </small>
           </a>
         ))}
@@ -825,11 +874,11 @@ export function Venues() {
                 filter('')
               }}
             >
-              Clear filters
+              {tr('Clear filters')}
             </button>
           }
         >
-          No cinemas found.
+          {tr('No cinemas found.')}
         </Empty>
       )}
     </Page>
@@ -837,6 +886,8 @@ export function Venues() {
 }
 
 export function Mood() {
+  const tr = useText()
+
   const { d } = useApp()
   const moods: Record<string, string> = {
     Curious: 'Mystery',
@@ -879,33 +930,39 @@ export function Mood() {
   const same = matches.filter((s) => dateKey(s.start) === date)
   const next = [...matches].sort((a, b) => a.start - b.start)[0]
   return (
-    <Page title="MoodMatch" eyebrow="How are you feeling?">
+    <Page title={tr('MoodMatch')} eyebrow={tr('How are you feeling?')}>
       <div className="row wraprow">
         {Object.keys(moods).map((k) => (
           <button key={k} className={'chip ' + (k === mood ? 'active' : '')} onClick={() => pick(k)}>
-            {k}
+            {tr(k)}
           </button>
         ))}
       </div>
       <div className="fields">
         <Select
-          label="Date"
+          label={tr('Date')}
           options={days(d.now).map((k) => [k, dateLabel(k)])}
           value={date}
           on={select}
         />
-        <Select label="Language" options={languages} value={lang} on={speak} all="All languages" />
         <Select
-          label="Age rating"
+          label={tr('Language')}
+          options={languages}
+          value={lang}
+          on={speak}
+          all={tr('All languages')}
+        />
+        <Select
+          label={tr('Age rating')}
           options={['G', 'PG', '12+', '16+']}
-          all="Any"
+          all={tr('Any')}
           value={age}
           on={setAge}
         />
-        <Field label="Finish by">
+        <Field label={tr('Finish by')}>
           <input type="time" value={until} onChange={(e) => end(e.target.value)} />
         </Field>
-        <Field label="Max LKR per person">
+        <Field label={tr('Max LKR per person')}>
           <input type="number" min={1} value={budget} onChange={(e) => limit(e.target.value)} />
         </Field>
       </div>
@@ -914,11 +971,12 @@ export function Mood() {
           <div className="panel stack">
             <div className="row gold">
               <Sparkles />
-              Why {context(d, same[0]).movie.title}?
+              {tr('Why')} {tr(context(d, same[0]).movie.title)}?
             </div>
             <p>
-              {moods[mood]} fits your {mood.toLowerCase()} mood.{' '}
-              {rank(d, context(d, same[0]).movie).reason}. This screening finishes at {finish(same[0])}.
+              {tr('Mood')} · {tr(mood)} / {tr(moods[mood])}.{' '}
+              {tr(rank(d, context(d, same[0]).movie).reason)}
+              {tr('. This screening finishes at')} {tr(finish(same[0]))}.
             </p>
           </div>
           <Shows shows={same} />
@@ -928,18 +986,20 @@ export function Mood() {
           action={
             next ? (
               <button className="btn" onClick={() => select(dateKey(next.start))}>
-                Try {dateLabel(next.start)}
+                {tr('Try')} {tr(dateLabel(next.start))}
               </button>
             ) : null
           }
         >
-          No {moods[mood].toLowerCase()} screenings fit these filters.
+          {tr('No matching shows')} · {tr(moods[mood])}
         </Empty>
       )}
     </Page>
   )
 }
 export function Together() {
+  const tr = useText()
+
   const { d, id, path, act, toast, login, busy } = useApp()
   const initial = dateKey(d.now + (clock(d.now) >= '18:30' ? day : 0))
   const [f, set] = useRemember<Filters>('planner-' + id, {
@@ -1004,12 +1064,12 @@ export function Together() {
   }
   if (id && (!plan || error))
     return (
-      <Page title="Together">
+      <Page title={tr('Together')}>
         <Empty>
-          {error || 'Loading plan…'}
+          {tr(error || 'Loading plan…')}
           {error && (
             <button className="btn" onClick={() => location.reload()}>
-              Retry
+              {tr('Retry')}
             </button>
           )}
         </Empty>
@@ -1017,7 +1077,7 @@ export function Together() {
     )
   return (
     <Page
-      title="Together"
+      title={tr('Together')}
       eyebrow={poll ? 'Shared poll' : shared ? 'Shared plan · Read only' : 'Plan a group visit'}
       actions={
         !shared && results.length ? (
@@ -1028,7 +1088,7 @@ export function Together() {
               onClick={() => (d.user ? save() : login(() => save()))}
             >
               <Share2 />
-              Save & share
+              {tr('Save & share')}
             </button>
             {results.length >= 2 && (
               <button
@@ -1036,7 +1096,7 @@ export function Together() {
                 className="btn primary"
                 onClick={() => (d.user ? save(true) : login(() => save(true)))}
               >
-                Poll these {results.length} shows
+                {tr('Poll these')} {results.length} {tr('shows')}
               </button>
             )}
           </div>
@@ -1045,20 +1105,22 @@ export function Together() {
     >
       {shared ? (
         <p>
-          {f.people} guests · {money(f.budget)} budget · {dateLabel(f.date)} – {dateLabel(f.last)} ·{' '}
-          {f.from} – {f.until} ·{' '}
-          {chosen.length
-            ? branches(d)
-                .filter(([id]) => chosen.includes(id))
-                .map(([, name]) => name)
-                .join(', ')
-            : 'All cinemas'}
+          {f.people} {tr('guests ·')} {tr(money(f.budget))} {tr('budget ·')} {tr(dateLabel(f.date))} –{' '}
+          {tr(dateLabel(f.last))} · {tr(f.from)} – {tr(f.until)} ·{' '}
+          {tr(
+            chosen.length
+              ? branches(d)
+                  .filter(([id]) => chosen.includes(id))
+                  .map(([, name]) => name)
+                  .join(', ')
+              : 'All cinemas',
+          )}
         </p>
       ) : (
         <div className="panel stack">
           <div className="fields">
             {(['people', 'children', 'budget'] as const).map((key, i) => (
-              <Field label={['Guests', 'Children included', 'Group budget · LKR'][i]} key={key}>
+              <Field label={tr(['Guests', 'Children included', 'Group budget · LKR'][i])} key={key}>
                 <input
                   type="number"
                   min={i === 1 ? 0 : 1}
@@ -1070,16 +1132,16 @@ export function Together() {
             ))}
 
             <Select
-              label="Movie"
+              label={tr('Movie')}
               value={f.movie}
-              all="All movies"
+              all={tr('All movies')}
               options={showing(d).map((m) => [m.id, m.title])}
               on={(v) => change('movie', v)}
             />
           </div>
           <div className="fields">
             {(['date', 'last', 'from', 'until'] as const).map((key, i) => (
-              <Field label={['From date', 'To date', 'Earliest start', 'Finish by'][i]} key={key}>
+              <Field label={tr(['From date', 'To date', 'Earliest start', 'Finish by'][i])} key={key}>
                 <input
                   type={i < 2 ? 'date' : 'time'}
                   min={i === 0 ? dateKey(d.now) : i === 1 ? f.date : undefined}
@@ -1089,7 +1151,7 @@ export function Together() {
               </Field>
             ))}
           </div>
-          <div className="row wraprow locations" role="group" aria-label="Cinemas">
+          <div className="row wraprow locations" role="group" aria-label={tr('Cinemas')}>
             <MapPin size={18} />
             {[['', 'All cinemas'], ...branches(d)].map(([vid, name]) => {
               const selected = vid ? chosen.includes(vid) : !chosen.length
@@ -1106,33 +1168,36 @@ export function Together() {
                     })
                   }
                 >
-                  {name}
+                  {tr(name)}
                 </button>
               )
             })}
           </div>
           <small>
-            Share your filters or create a poll of the shows below. Links expire after 48 hours and can
-            be revoked in your account. Votes do not reserve seats.
+            {tr(
+              'Share your filters or create a poll of the shows below. Links expire after 48 hours and can be revoked in your account. Votes do not reserve seats.',
+            )}
           </small>
         </div>
       )}
       {plan && !shared && (
         <div className="between panel wraprow">
           <a className="link" href={'#shared/' + plan.id}>
-            {plan.poll ? 'Open poll' : 'Open saved plan'}
+            {tr(plan.poll ? 'Open poll' : 'Open saved plan')}
           </a>
           <button className="btn" onClick={() => copy('shared/' + plan.id, toast)}>
-            Copy link
+            {tr('Copy link')}
           </button>
         </div>
       )}
       {poll && (
         <section className="panel stack">
-          <h2>Choose a show</h2>
+          <h2>{tr('Choose a show')}</h2>
           <small>
-            One vote per signed-in account. Only totals are shared. Voting does not hold seats. Closes{' '}
-            {dateLabel(plan!.expires)} at {clock(plan!.expires)}.
+            {tr(
+              'One vote per signed-in account. Only totals are shared. Voting does not hold seats. Closes',
+            )}{' '}
+            {tr(dateLabel(plan!.expires))} {tr('at')} {tr(clock(plan!.expires))}.
           </small>
           {poll.options.map((key, n) => {
             const s = d.shows.find((v) => v.id === key)
@@ -1142,19 +1207,21 @@ export function Together() {
               <div className="between wraprow poll-entry" key={key}>
                 <div>
                   <b>
-                    {s
-                      ? context(d, s).movie.title + ' · ' + context(d, s).venue.name
-                      : 'Show unavailable'}
+                    {tr(
+                      s
+                        ? context(d, s).movie.title + ' · ' + context(d, s).venue.name
+                        : 'Show unavailable',
+                    )}
                   </b>
                   {s && (
                     <small>
-                      {dateLabel(s.start)} · {clock(s.start)} – {finish(s)} ·{' '}
-                      {option ? money(option.q.total) : 'No longer available'}
+                      {tr(dateLabel(s.start))} · {tr(clock(s.start))} – {tr(finish(s))} ·{' '}
+                      {tr(option ? money(option.q.total) : 'No longer available')}
                     </small>
                   )}
                   <small>
-                    {poll.counts[n]} {poll.counts[n] === 1 ? 'vote' : 'votes'}
-                    {mine ? ' · Your choice' : ''}
+                    {poll.counts[n]} {tr(poll.counts[n] === 1 ? 'vote' : 'votes')}
+                    {tr(mine ? ' · Your choice' : '')}
                   </small>
                 </div>
                 <div className="row wraprow">
@@ -1172,7 +1239,7 @@ export function Together() {
                         f.budget
                       }
                     >
-                      Review seats
+                      {tr('Review seats')}
                     </a>
                   )}
                   <button
@@ -1180,7 +1247,7 @@ export function Together() {
                     disabled={busy || (!option && !mine)}
                     onClick={() => (d.user ? vote(mine ? '' : key) : login(() => vote(key)))}
                   >
-                    {mine ? 'Withdraw' : 'Vote'}
+                    {tr(mine ? 'Withdraw' : 'Vote')}
                   </button>
                 </div>
               </div>
@@ -1188,7 +1255,7 @@ export function Together() {
           })}
         </section>
       )}
-      <h2>{poll ? 'Current matches' : 'Seats together'}</h2>
+      <h2>{tr(poll ? 'Current matches' : 'Seats together')}</h2>
       <div className="cards group-matches">
         {results.map(({ s, movie, venue, hall, q }) => (
           <article className="panel stack" key={s.id}>
@@ -1198,24 +1265,25 @@ export function Together() {
               <div>
                 <h3>{movie.title}</h3>
                 <small>
-                  {venue.name} · {hall.name}
+                  {tr(venue.name)} · {tr(hall.name)}
                 </small>
               </div>
             </div>
             <p>
-              {dateLabel(s.start)} · {clock(s.start)} – {finish(s)}
+              {tr(dateLabel(s.start))} · {tr(clock(s.start))} – {tr(finish(s))}
             </p>
-            <b className="gold">{q.seats.join(' · ')}</b>
+            <b className="gold">{tr(q.seats.join(' · '))}</b>
             <div>
-              <h2>{money(q.total)}</h2>
+              <h2>{tr(money(q.total))}</h2>
               <small>
-                {money(q.total / f.people)} each · {money(f.budget - q.total)} left
+                {tr(money(q.total / f.people))} {tr('each ·')} {tr(money(f.budget - q.total))}{' '}
+                {tr('left')}
               </small>
             </div>
             {f.until && (
               <small>
                 {(localDate(dateKey(s.start), f.until) + (f.until < f.from ? day : 0) - s.end) / 60000}{' '}
-                minutes to spare
+                {tr('minutes to spare')}
               </small>
             )}
             <a
@@ -1231,31 +1299,36 @@ export function Together() {
                 f.budget
               }
             >
-              Review seats <ArrowRight />
+              {tr('Review seats')} <ArrowRight />
             </a>
           </article>
         ))}
       </div>
       {!results.length && !shared && alternatives.length > 0 ? (
         <section className="stack panel">
-          <h3>Change one limit to sit together</h3>
-          <small>These are the smallest changes for each limit. Choose one to update your plan.</small>
+          <h3>{tr('Change one limit to sit together')}</h3>
+          <small>
+            {tr('These are the smallest changes for each limit. Choose one to update your plan.')}
+          </small>
           {alternatives.map(
             ({ s, q, movie, venue, change: option }) =>
               option && (
                 <div className="between wraprow suggestion" key={s.id}>
                   <div>
                     <b>
-                      {movie.title} · {venue.name}
+                      {movie.title} · {tr(venue.name)}
                     </b>
                     <small>
-                      {dateLabel(s.start)} · {clock(s.start)} – {finish(s)} · {money(q.total)}
+                      {tr(dateLabel(s.start))} · {tr(clock(s.start))} – {tr(finish(s))} ·{' '}
+                      {tr(money(q.total))}
                     </small>
                   </div>
                   <button className="btn" onClick={() => change(option.key, option.value)}>
-                    {option.key === 'budget' ? 'Budget' : option.key === 'from' ? 'Start' : 'Finish'} ·{' '}
-                    {option.key === 'budget' ? money(f.budget) : f[option.key]} →{' '}
-                    {option.key === 'budget' ? money(+option.value) : option.value}
+                    {tr(
+                      option.key === 'budget' ? 'Budget' : option.key === 'from' ? 'Start' : 'Finish',
+                    )}{' '}
+                    · {tr(option.key === 'budget' ? money(f.budget) : f[option.key])} →{' '}
+                    {tr(option.key === 'budget' ? money(+option.value) : option.value)}
                   </button>
                 </div>
               ),
@@ -1267,12 +1340,12 @@ export function Together() {
             action={
               !shared && (
                 <button className="btn" onClick={() => change('from', '')}>
-                  Try earlier shows
+                  {tr('Try earlier shows')}
                 </button>
               )
             }
           >
-            No single row fits your group within these limits. Try another time or date.
+            {tr('No single row fits your group within these limits. Try another time or date.')}
           </Empty>
         )
       )}

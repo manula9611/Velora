@@ -1,9 +1,12 @@
 'use client'
+import { useText } from './i18n'
 import { useState } from 'react'
 import { UserRound, ChevronRight, Share2 } from 'lucide-react'
 import { Booking, clock, dateLabel, context, dateKey, money, status, Prefs } from '../lib/model'
 import { useApp, copy, Page, Movies, Empty, poster, Field, Select, go, useRemember } from './shared'
 export function Bars({ data }: { data: Record<string, number> }) {
+  const tr = useText()
+
   const entries = Object.entries(data)
   const max = Math.max(1, ...Object.values(data))
   return entries.length ? (
@@ -11,17 +14,17 @@ export function Bars({ data }: { data: Record<string, number> }) {
       <tbody>
         {entries.map(([name, count]) => (
           <tr key={name}>
-            <th>{name}</th>
+            <th>{tr(name)}</th>
             <td>
               <div style={{ width: (100 * count) / max + '%' }} />
             </td>
-            <td>{count.toLocaleString()}</td>
+            <td>{tr(count.toLocaleString())}</td>
           </tr>
         ))}
       </tbody>
     </table>
   ) : (
-    <small>No activity for this period.</small>
+    <small>{tr('No activity for this period.')}</small>
   )
 }
 export function counts(keys: string[]) {
@@ -34,7 +37,9 @@ export function counts(keys: string[]) {
   )
 }
 function Profile() {
-  const { d, act, toast, appearance, busy } = useApp()
+  const tr = useText()
+
+  const { d, act, toast, appearance, busy, language, setLanguage } = useApp()
   const u = d.user!
   const [genres, set] = useState(u.prefs.genres || [])
   const pref = (v: Prefs) => act('profile', v)
@@ -49,33 +54,33 @@ function Profile() {
             toast('Preferences saved')
         }}
       >
-        <h2>Profile & preferences</h2>
+        <h2>{tr('Profile & preferences')}</h2>
         <div className="fields">
           <label>
-            Name
+            {tr('Name')}
             <input name="name" required defaultValue={u.name} maxLength={64} />
           </label>
           <label>
-            Email
+            {tr('Email')}
             <input value={u.email} readOnly />
           </label>
         </div>
         <div className="fields">
           <Select
-            label="Appearance"
+            label={tr('Appearance')}
             value={u.prefs.theme || localStorage.getItem('velora-theme') || 'dark'}
             options={['system', 'dark', 'light']}
             on={(theme) => appearance({ theme })}
           />
           <Select
-            label="Navigation language"
-            value={u.prefs.language || 'English'}
+            label={tr('Navigation language')}
+            value={language}
             options={['English', 'සිංහල', 'தமிழ்']}
-            on={(language) => pref({ language })}
+            on={(v) => setLanguage(v as typeof language)}
           />
           <Select
-            label="Preferred cinema"
-            all="All cinemas"
+            label={tr('Preferred cinema')}
+            all={tr('All cinemas')}
             value={u.prefs.branch || ''}
             options={d.venues.filter((v) => v.open).map((v) => [v.id, v.name])}
             on={(branch) => pref({ branch })}
@@ -88,7 +93,7 @@ function Profile() {
               checked={!!u.prefs.contrast}
               onChange={(e) => pref({ contrast: e.target.checked })}
             />
-            High contrast
+            {tr('High contrast')}
           </label>
           <label className="row check">
             <input
@@ -96,10 +101,10 @@ function Profile() {
               checked={!!u.prefs.motion}
               onChange={(e) => pref({ motion: e.target.checked })}
             />
-            Reduce motion
+            {tr('Reduce motion')}
           </label>
         </div>
-        <h3>Favourite genres</h3>
+        <h3>{tr('Favourite genres')}</h3>
         <div className="row wraprow">
           {d.genres.map((k) => (
             <button
@@ -108,12 +113,12 @@ function Profile() {
               type="button"
               onClick={() => set(genres.includes(k) ? genres.filter((x) => x !== k) : [...genres, k])}
             >
-              {k}
+              {tr(k)}
             </button>
           ))}
         </div>
         <button className="btn primary" disabled={busy}>
-          Save preferences
+          {tr('Save preferences')}
         </button>
       </form>
       <form
@@ -127,14 +132,14 @@ function Profile() {
           }
         }}
       >
-        <h3>Change password</h3>
+        <h3>{tr('Change password')}</h3>
         <div className="fields">
           <label>
-            Current password
+            {tr('Current password')}
             <input required type="password" name="currentPassword" autoComplete="current-password" />
           </label>
           <label>
-            New password
+            {tr('New password')}
             <input
               type="password"
               name="newPassword"
@@ -145,23 +150,27 @@ function Profile() {
           </label>
         </div>
         <button className="btn" disabled={busy}>
-          Update password
+          {tr('Update password')}
         </button>
       </form>
       <div className="between panel wraprow">
-        <p>{d.sessions} active sessions</p>
+        <p>
+          {d.sessions} {tr('active sessions')}
+        </p>
         <button
           className="btn"
           disabled={d.sessions < 2}
           onClick={() => act('profile', { endOthers: true })}
         >
-          End other sessions
+          {tr('End other sessions')}
         </button>
       </div>
     </div>
   )
 }
 function Journey() {
+  const tr = useText()
+
   const { d, toast } = useApp()
   const [year, changeYear] = useState('')
   const orders = d.orders.filter((o) => !o.cancelled)
@@ -178,40 +187,47 @@ function Journey() {
     Object.entries(counts(values)).sort((a, b) => b[1] - a[1])[0]?.[0] || '—'
   return (
     <div className="stack">
-      <h2>Cinema Journey</h2>
+      <h2>{tr('Cinema Journey')}</h2>
       {annual.length > 0 && (
         <div className="panel stack recap">
           <div className="between wraprow">
-            <h3>My year in film</h3>
+            <h3>{tr('My year in film')}</h3>
             <select
-              aria-label="Recap year"
+              aria-label={tr('Recap year')}
               value={selected}
               onChange={(e) => changeYear(e.target.value)}
             >
               {years.map((y) => (
-                <option key={y}>{y}</option>
+                <option key={y}>{tr(y)}</option>
               ))}
             </select>
           </div>
           <h2>
-            {annual.length} visits · {(annual.reduce((n, v) => n + v.movie.runtime, 0) / 60).toFixed(1)}{' '}
-            hours
+            {annual.length} {tr('visits ·')}{' '}
+            {tr((annual.reduce((n, v) => n + v.movie.runtime, 0) / 60).toFixed(1))} {tr('hours')}
           </h2>
           <div className="between wraprow">
-            <b>Top genre · {top(annual.map((v) => v.movie.genre))}</b>
+            <b>
+              {tr('Top genre ·')} {tr(top(annual.map((v) => v.movie.genre)))}
+            </b>
             <button
               className="btn"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(
-                    'My VELORA year in film · ' +
+                    tr('My VELORA year in film ·') +
+                      ' ' +
                       selected +
                       ' · ' +
                       annual.length +
-                      ' visits · ' +
+                      ' ' +
+                      tr('visits ·') +
+                      ' ' +
                       (annual.reduce((n, v) => n + v.movie.runtime, 0) / 60).toFixed(1) +
-                      ' hours · Top genre ' +
-                      top(annual.map((v) => v.movie.genre)),
+                      ' ' +
+                      tr('hours · Top genre') +
+                      ' ' +
+                      tr(top(annual.map((v) => v.movie.genre))),
                   )
                   toast('Recap copied without booking details')
                 } catch {
@@ -219,7 +235,7 @@ function Journey() {
                 }
               }}
             >
-              Copy recap
+              {tr('Copy recap')}
             </button>
           </div>
         </div>
@@ -234,22 +250,26 @@ function Journey() {
           ['Favourite row', top(visits.flatMap((v) => v.o.seats.map((x) => x[0])))],
         ].map(([title, n]) => (
           <div key={title} className="panel stack">
-            <small>{title}</small>
-            <h2>{n}</h2>
+            <small>{tr(String(title))}</small>
+            <h2>{tr(String(n))}</h2>
           </div>
         ))}
       </div>
       <div className="panel stack">
-        <h3>Visits per month</h3>
+        <h3>{tr('Visits per month')}</h3>
         <Bars data={counts(visits.map((v) => dateKey(v.s.start).slice(0, 7)).sort())} />
         <small>
-          Only checked-in screenings count as visits. Spending includes all uncancelled bookings.
+          {tr(
+            'Only checked-in screenings count as visits. Spending includes all uncancelled bookings.',
+          )}
         </small>
       </div>
     </div>
   )
 }
 function History({ orders }: { orders: Booking[] }) {
+  const tr = useText()
+
   const { d, path, now } = useApp()
   const key = path + '-' + d.user?.id
   const [q, set] = useRemember(key + '-q', ''),
@@ -269,7 +289,7 @@ function History({ orders }: { orders: Booking[] }) {
     <div className="stack">
       {path === 'tickets' && (
         <a className="link" href="/wallet/pass.html">
-          Offline wallet
+          {tr('Offline wallet')}
         </a>
       )}
       {path !== 'account' && (
@@ -281,14 +301,14 @@ function History({ orders }: { orders: Booking[] }) {
                 onClick={() => choose(k)}
                 className={'chip ' + (tab === k ? 'active' : '')}
               >
-                {k}
+                {tr(k)}
               </button>
             ))}
           </div>
           <input
-            aria-label="Search bookings"
+            aria-label={tr('Search bookings')}
             type="search"
-            placeholder="Search by film, date or reference"
+            placeholder={tr('Search by film, date or reference')}
             value={q}
             onChange={(e) => set(e.target.value)}
           />
@@ -309,16 +329,16 @@ function History({ orders }: { orders: Booking[] }) {
               <div>
                 <h3>{movie.title}</h3>
                 <small>
-                  {venue.name} · {dateLabel(s.start)} · {clock(s.start)}
+                  {tr(venue.name)} · {tr(dateLabel(s.start))} · {tr(clock(s.start))}
                 </small>
                 <small>
-                  {b.id} · {money(b.total)}
+                  {b.id} · {tr(money(b.total))}
                 </small>
               </div>
             </div>
             <span className="row gold">
-              {state}
-              {b.rating ? ' · ' + b.rating + '★' : ''}
+              {tr(state)}
+              {tr(b.rating ? ' · ' + b.rating + '★' : '')}
               <ChevronRight />
             </span>
           </a>
@@ -328,17 +348,19 @@ function History({ orders }: { orders: Booking[] }) {
         <Empty
           action={
             <a href="#explore" className="btn primary">
-              Explore movies
+              {tr('Explore movies')}
             </a>
           }
         >
-          No {tab === 'All' ? 'matching' : tab.toLowerCase()} tickets.
+          {tr('No ' + (tab === 'All' ? 'matching' : tab.toLowerCase()) + ' tickets')}
         </Empty>
       )}
     </div>
   )
 }
 export function Account() {
+  const tr = useText()
+
   const { d, path, act, t, toast } = useApp()
   const u = d.user!
   const links: Record<string, string> = {
@@ -353,7 +375,7 @@ export function Account() {
   const orders = [...d.orders].sort((a, b) => time(b) - time(a))
   return (
     <Page
-      title={path === 'account' ? 'Hello, ' + u.name : t(links[path])}
+      title={path === 'account' ? tr('Hello,') + ' ' + u.name : t(links[path])}
       actions={
         <button
           className="btn"
@@ -371,7 +393,7 @@ export function Account() {
             {t(label)}
           </a>
         ))}
-        {u.admin && <a href="#admin">Cinema admin</a>}
+        {u.admin && <a href="#admin">{tr('Cinema admin')}</a>}
       </nav>
       {path === 'profile' ? (
         <Profile />
@@ -383,53 +405,54 @@ export function Account() {
         <>
           {!!u.notes.length && (
             <div className="panel stack">
-              <h3>Notifications</h3>
+              <h3>{tr('Notifications')}</h3>
               {u.notes.map((v, i) => (
-                <p key={i}>{v}</p>
+                <p key={i}>{tr(v)}</p>
               ))}
               <button className="link" onClick={() => act('profile', { clearNotes: true })}>
-                Dismiss all
+                {tr('Dismiss all')}
               </button>
             </div>
           )}
-          <h2>Next visit</h2>
+          <h2>{tr('Next visit')}</h2>
           <History
             orders={orders.filter((o) => !o.cancelled && !o.used && time(o) > d.now).slice(-1)}
           />
           <div className="between">
-            <h2>Saved plans</h2>
+            <h2>{tr('Saved plans')}</h2>
             <a href="#together" className="link">
-              New plan
+              {tr('New plan')}
             </a>
           </div>
           {d.plans.length ? (
             d.plans.map((p) => (
               <div className="panel between wraprow" key={p.id}>
                 <a href={(p.poll ? '#shared/' : '#together/') + p.id}>
-                  {p.poll ? 'Poll · ' : ''}
-                  {p.filters.people} people · {dateLabel(p.filters.date)} · {money(p.filters.budget)}
+                  {tr(p.poll ? 'Poll · ' : '')}
+                  {p.filters.people} {tr('people ·')} {tr(dateLabel(p.filters.date))} ·{' '}
+                  {tr(money(p.filters.budget))}
                   <small>
-                    Expires {dateLabel(p.expires)} at {clock(p.expires)}
+                    {tr('Expires')} {tr(dateLabel(p.expires))} {tr('at')} {tr(clock(p.expires))}
                   </small>
                 </a>
                 <div className="row">
                   <button className="btn" onClick={() => copy('shared/' + p.id, toast)}>
                     <Share2 />
-                    Copy link
+                    {tr('Copy link')}
                   </button>
                   <button
                     className="link"
                     onClick={() => {
-                      if (confirm('Revoke this shared link?')) act('groups/revoke', { id: p.id })
+                      if (confirm(tr('Revoke this shared link?'))) act('groups/revoke', { id: p.id })
                     }}
                   >
-                    Revoke
+                    {tr('Revoke')}
                   </button>
                 </div>
               </div>
             ))
           ) : (
-            <small>No shared plans yet.</small>
+            <small>{tr('No shared plans yet.')}</small>
           )}
         </>
       ) : (
@@ -496,9 +519,11 @@ const topics: Record<string, string[][]> = {
   ],
 }
 export function Information() {
+  const tr = useText()
+
   const { path } = useApp()
   const [q, set] = useState('')
-  const items = topics[path].filter((a) => a.join(' ').toLowerCase().includes(q.toLowerCase()))
+  const items = topics[path].filter((a) => a.map(tr).join(' ').toLowerCase().includes(q.toLowerCase()))
   return (
     <Page
       title={path === 'help' ? 'Help & FAQ' : path === 'about' ? 'About VELORA' : 'Privacy & demo'}
@@ -507,38 +532,38 @@ export function Information() {
       {path === 'help' && (
         <input
           type="search"
-          aria-label="Search help"
-          placeholder="Search help"
+          aria-label={tr('Search help')}
+          placeholder={tr('Search help')}
           value={q}
           onChange={(e) => set(e.target.value)}
         />
       )}
       {items.map(([k, v]) => (
         <details className="panel" key={k} open={path !== 'help'}>
-          <summary>{k}</summary>
-          <p>{v}</p>
+          <summary>{tr(k)}</summary>
+          <p>{tr(v)}</p>
         </details>
       ))}
       {!items.length && (
         <button className="btn" onClick={() => set('')}>
-          No results · Clear search
+          {tr('No results · Clear search')}
         </button>
       )}
       <nav className="row wraprow">
         <a className="link" href="#explore">
-          Explore
+          {tr('Explore')}
         </a>
         <a className="link" href="#together">
-          Together
+          {tr('Together')}
         </a>
         <a className="link" href="#tickets">
-          My tickets
+          {tr('My tickets')}
         </a>
         <a className="link" href="#history">
-          History
+          {tr('History')}
         </a>
         <a className="link" href="#profile">
-          Profile
+          {tr('Profile')}
         </a>
       </nav>
     </Page>

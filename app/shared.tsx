@@ -1,4 +1,5 @@
 'use client'
+import { useText, translate } from './i18n'
 import { getImageProps } from 'next/image'
 import { createContext, useMemo, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import { Star, Bookmark, BookmarkCheck, X, ArrowRight, Clapperboard, Clock3 } from 'lucide-react'
@@ -80,6 +81,8 @@ export type App = {
   login: (done?: () => void) => void
   theme: string
   appearance: (prefs: Prefs) => void
+  language: import('./i18n').Language
+  setLanguage: (next: import('./i18n').Language) => void
   t: (k: string) => string
   save: (m: Movie) => void
 }
@@ -94,6 +97,8 @@ export function Modal({
   close: () => void
   children: ReactNode
 }) {
+  const tr = useText()
+
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
@@ -102,7 +107,7 @@ export function Modal({
   }, [])
   return (
     <dialog
-      aria-label={title}
+      aria-label={tr(title)}
       ref={ref}
       onCancel={close}
       onClick={(e) => {
@@ -111,8 +116,8 @@ export function Modal({
     >
       <div className="stack">
         <div className="between">
-          <h2>{title}</h2>
-          <button className="icon" aria-label="Close" onClick={close}>
+          <h2>{tr(title)}</h2>
+          <button className="icon" aria-label={tr('Close')} onClick={close}>
             <X />
           </button>
         </div>
@@ -122,8 +127,10 @@ export function Modal({
   )
 }
 export function Brand() {
+  const tr = useText()
+
   return (
-    <a href="#home" className="brand" aria-label="Velora home">
+    <a href="#home" className="brand" aria-label={tr('Velora home')}>
       <svg viewBox="0 0 40 34" width="38" height="34" fill="currentColor" aria-hidden>
         <path d="M0 1h9l11 22L31 1h9L23.5 33h-7zM13.6 1h12.8L20 14z" />
       </svg>
@@ -144,12 +151,14 @@ export function Page({
   children: ReactNode
   narrow?: boolean
 }) {
+  const tr = useText()
+
   return (
     <section className={'wrap page stack ' + (narrow ? 'narrow' : '')}>
       <div className="between wraprow">
         <div>
-          {eyebrow && <div className="kicker">{eyebrow}</div>}
-          <h1>{title}</h1>
+          {eyebrow && <div className="kicker">{tr(eyebrow)}</div>}
+          <h1>{tr(title)}</h1>
         </div>
         {actions}
       </div>
@@ -167,6 +176,8 @@ export function Empty({ children, action }: { children: ReactNode; action?: Reac
   )
 }
 export function Poster({ m, reason, next }: { m: Movie; reason?: string; next?: Screening }) {
+  const tr = useText()
+
   const { d, save } = useApp()
   const saved = d.user?.watchlist.includes(m.id)
   return (
@@ -176,36 +187,38 @@ export function Poster({ m, reason, next }: { m: Movie; reason?: string; next?: 
           <img loading="lazy" alt="" src={poster(m)} />
           {m.score > 0 && (
             <span className="poster-score">
-              <Star fill="currentColor" size={12} /> <b>{m.score.toFixed(1)}</b>
+              <Star fill="currentColor" size={12} /> <b>{tr(m.score.toFixed(1))}</b>
             </span>
           )}
         </div>
         <h3>{m.title}</h3>
         <small>
-          {m.genre} <i />{' '}
-          {m.status === 'soon'
-            ? 'Opens ' + dateLabel(m.release).replace(/^\S+\s+/, '')
-            : duration(m.runtime)}
+          {tr(m.genre)} <i />{' '}
+          {tr(
+            m.status === 'soon'
+              ? 'Opens ' + dateLabel(m.release).replace(/^\S+\s+/, '')
+              : duration(m.runtime),
+          )}
         </small>
-        {reason && <p className="gold small">{reason}</p>}
+        {reason && <p className="gold small">{tr(reason)}</p>}
       </a>
       {next && (
         <a
           className="poster-next"
-          title={'Choose seats at ' + context(d, next).venue.name}
+          title={tr('Choose seats at ' + context(d, next).venue.name)}
           href={'#seats/' + next.id}
         >
           <Clock3 size={14} />
-          {dateKey(next.start) === dateKey(d.now)
-            ? 'Today'
-            : dateLabel(next.start).split(',')[0]} · {clock(next.start)}
+          {tr(
+            dateKey(next.start) === dateKey(d.now) ? 'Today' : dateLabel(next.start).slice(0, 3),
+          )} · {tr(clock(next.start))}
           <ArrowRight size={15} />
         </a>
       )}
       <button
         className={'save icon ' + (saved ? 'saved' : '')}
-        aria-label={(saved ? 'Remove ' : 'Save ') + m.title}
-        title={saved ? 'Remove from watchlist' : 'Save to watchlist'}
+        aria-label={tr((saved ? 'Remove ' : 'Save ') + m.title)}
+        title={tr(saved ? 'Remove from watchlist' : 'Save to watchlist')}
         onClick={() => save(m)}
       >
         {saved ? <BookmarkCheck /> : <Bookmark />}
@@ -222,6 +235,8 @@ export function Movies({
   shelf?: boolean
   reason?: (m: Movie) => string
 }) {
+  const tr = useText()
+
   const { d } = useApp()
   const next = useMemo(() => nextScreenings(d), [d])
   return movies.length ? (
@@ -231,13 +246,15 @@ export function Movies({
       ))}
     </div>
   ) : (
-    <Empty>No films match this selection.</Empty>
+    <Empty>{tr('No films match this selection.')}</Empty>
   )
 }
 export function Field({ label, children }: { label: string; children: ReactNode }) {
+  const tr = useText()
+
   return (
     <label className="field">
-      <span>{label}</span>
+      <span>{tr(label)}</span>
       {children}
     </label>
   )
@@ -255,15 +272,17 @@ export function Select({
   on: (value: string) => void
   all?: string
 }) {
+  const tr = useText()
+
   return (
-    <Field label={label}>
+    <Field label={tr(label)}>
       <select value={value} onChange={(e) => on(e.target.value)}>
-        {all && <option value="">{all}</option>}
+        {all && <option value="">{tr(all)}</option>}
         {options.map((o) => {
           const [k, v] = typeof o === 'string' ? [o, o] : o
           return (
             <option key={k} value={k}>
-              {v}
+              {tr(v)}
             </option>
           )
         })}
@@ -272,35 +291,48 @@ export function Select({
   )
 }
 export function Dates({ value, on }: { value: string; on: (date: string) => void }) {
+  const tr = useText()
+
   const { d } = useApp()
   return (
     <div className="dates scroll">
       {days(d.now).map((k, i) => (
         <button className={k === value ? 'active' : ''} onClick={() => on(k)} key={k}>
-          {i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dateLabel(k).slice(0, 3)}
-          <strong>{dateLabel(k).replace(/^\S+\s+/, '')}</strong>
+          {tr(i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : dateLabel(k).slice(0, 3))}
+          <strong>{tr(dateLabel(k).replace(/^\S+\s+/, ''))}</strong>
         </button>
       ))}
     </div>
   )
 }
 export function Countdown({ end, long = false }: { end: number; long?: boolean }) {
+  const tr = useText()
+
   const { now } = useApp()
   const diff = Math.max(0, Math.ceil((end - now) / 1000)),
     pad = (x: number) => String(Math.floor(x)).padStart(2, '0')
   return (
     <span className="timer">
       <Clock3 size={16} />
-      {long
-        ? Math.floor(diff / 86400) + 'd ' + pad((diff / 3600) % 24) + 'h ' + pad((diff / 60) % 60) + 'm'
-        : pad(diff / 60) + ':' + pad(diff % 60)}
+      {tr(
+        long
+          ? Math.floor(diff / 86400) +
+              'd ' +
+              pad((diff / 3600) % 24) +
+              'h ' +
+              pad((diff / 60) % 60) +
+              'm'
+          : pad(diff / 60) + ':' + pad(diff % 60),
+      )}
     </span>
   )
 }
 export function LinkMore({ href, label = 'View all' }: { href: string; label?: string }) {
+  const tr = useText()
+
   return (
     <a className="more" href={'#' + href}>
-      {label}
+      {tr(label)}
       <ArrowRight size={17} />
     </a>
   )
@@ -311,7 +343,10 @@ export async function copy(path: string, toast: App['toast']) {
     await navigator.clipboard.writeText(url)
     toast('Link copied')
   } catch {
-    window.prompt('Copy this link', url)
+    window.prompt(
+      translate(localStorage.getItem('velora-language') || 'English', 'Copy this link'),
+      url,
+    )
   }
 }
 const remembered = new Map<string, unknown>()

@@ -2,6 +2,10 @@
 
 A working cinema booking demo for Sri Lanka. Explore fictional films, find adjacent seats within a group budget, simulate checkout and verify a QR ticket at the door.
 
+[Open VELORA](https://velora-pulz27.vercel.app/)
+
+Use the language selector in the header to choose English, සිංහල or தமிழ். A guest's choice stays in that browser. Once signed in, selecting a language also updates the profile. The catalogue keeps original titles and names. Staff-entered content appears as entered.
+
 ![VELORA home](docs/home.png)
 
 ## Run locally
@@ -61,7 +65,11 @@ The app uses hash navigation, tabs and dialogs to group the 40 planned views.
 | `npm test` | Domain and transaction tests in an isolated in-memory SQLite database |
 | `npm run build` | Production build |
 | `npm run test:browser` | After building, launch a disposable production server on port 3110 and exercise two browser sessions. Requires Microsoft Edge. Screenshots and test files go to `tmp/browser`. |
+| `npm run test:languages` | After building, check Sinhala and Tamil on four viewport widths in Edge. Uses port 3110. Run separately from the browser suite. |
+| `npm run test:competition` | After building, run the 80 competition cases with disposable SQLite databases on port 3114. Requires Edge and the Playwright Chromium and Firefox browsers. |
 | `npm run format` | Format source files with Prettier |
+
+Install the test browsers with `npx playwright install chromium firefox`. These suites do not require hosted credentials. Competition results and screenshots are written to `tmp/competition`. Language screenshots and sample PDF tickets are written to `tmp/locales`.
 
 See [Architecture and API](docs/Architecture.md) and [Verification](docs/Verification.md) for design choices, tested behavior and remaining limitations.
 
