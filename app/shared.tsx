@@ -1,4 +1,5 @@
 'use client'
+import { getImageProps } from 'next/image'
 import { createContext, useMemo, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import { Star, Bookmark, BookmarkCheck, X, ArrowRight, Clapperboard, Clock3 } from 'lucide-react'
 import { nextScreenings } from '../lib/planning'
@@ -41,6 +42,19 @@ export const wide = (m: Movie) =>
     : m.art < 4 && !m.posterId
       ? '/art/wide-' + m.art + '.webp'
       : poster(m)
+// A portrait phone shows only a crop of the wide frame. Keep enough pixels
+// for that crop, and leave uploaded artwork on its original API URL.
+export function Backdrop({ src }: { src: string }) {
+  const mobile = src.startsWith('/art/wide-')
+    ? getImageProps({ src, width: 2098, height: 749, sizes: '570px', alt: '' }).props
+    : undefined
+  return (
+    <picture>
+      {mobile && <source media="(max-width: 767px)" sizes={mobile.sizes} srcSet={mobile.srcSet} />}
+      <img className="hero-img" fetchPriority="high" alt="" src={src} />
+    </picture>
+  )
+}
 export function days(now: number) {
   return range(7).map((i) => dateKey(now + i * day))
 }

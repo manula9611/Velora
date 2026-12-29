@@ -41,6 +41,8 @@ fs.mkdirSync(out, { recursive: true })
   try {
     const p = await open(1440, 970),
       mobile = await open(390, 844)
+    await mobile.locator('.hero-img').evaluate((img) => img.decode())
+    assert.match(await mobile.locator('.hero-img').evaluate((img) => img.currentSrc), /[_]next[/]image/)
     await button(p, 'Next featured movie').click()
     assert.equal(await p.locator('.hero h1').innerText(), 'DRIFT')
     await button(p, 'Toggle theme').click()

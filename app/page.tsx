@@ -22,6 +22,7 @@ import {
   AppContext,
   Act,
   Brand,
+  Backdrop,
   api,
   message,
   go,
@@ -549,7 +550,7 @@ export default function Cinema() {
           <Brand />
         </div>
         <section className="hero">
-          <img className="hero-img" fetchPriority="high" alt="" src="/art/wide-0.webp" />
+          <Backdrop src="/art/wide-0.webp" />
           <div className="wrap hero-content">
             {offline ? (
               <div className="row wraprow">

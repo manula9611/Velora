@@ -41,6 +41,7 @@ import {
 import {
   useApp,
   Movies,
+  Backdrop,
   Page,
   Empty,
   Field,
@@ -126,7 +127,7 @@ function Feature({ movies }: { movies: Movie[] }) {
     saved = d.user?.watchlist.includes(m.id)
   return (
     <section className="hero" aria-label="Featured films">
-      <img className="hero-img" src={wide(m)} key={m.id} alt="" fetchPriority="high" />
+      <Backdrop src={wide(m)} key={m.id} />
       <div className="wrap hero-content">
         <div className="feature-copy" key={m.id}>
           <div className="kicker">{t('Now showing')}</div>
@@ -652,7 +653,7 @@ export function Film() {
   return (
     <>
       <section className="detail">
-        <img className="hero-img" src={wide(m)} alt="" />
+        <Backdrop src={wide(m)} />
         <div className="wrap row">
           <img className="detailposter" src={poster(m)} alt="" />
           <div className="stack">
