@@ -8,6 +8,7 @@ import '@fontsource-variable/noto-sans-tamil'
 import './globals.css'
 import './midnight.css'
 import './locale.css'
+import './cinema.css'
 export const metadata: Metadata = {
   icons: { icon: '/icon.svg' },
   title: 'VELORA · Cinema & tickets',

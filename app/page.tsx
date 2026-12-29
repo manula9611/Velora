@@ -22,7 +22,6 @@ import {
   AppContext,
   Act,
   Brand,
-  Backdrop,
   api,
   message,
   go,
@@ -37,11 +36,9 @@ import {
 import { syncWallet } from './wallet'
 import { translate, languageName, languageCode, languages, Locale, useText } from './i18n'
 import { Home, Explore, Film, Venues, SchedulePage, Mood, Together } from './discover'
-const loading = () => (
-  <div className="wrap">
-    <div className="skeleton" role="status" aria-label="Loading page" />
-  </div>
-)
+import { Opening, Marquee, Recovery } from './states'
+const loading = () => <Marquee />
+const DoubleFeature = dynamic(() => import('./double-feature'), { loading })
 const Admin = dynamic(() => import('./admin').then((m) => m.Admin), { loading })
 const Account = dynamic(() => import('./personal').then((m) => m.Account), { loading })
 const Information = dynamic(() => import('./personal').then((m) => m.Information), { loading })
@@ -54,6 +51,7 @@ const nav = [
   ['cinemas', 'Cinemas'],
   ['showtimes', 'Showtimes'],
   ['together', 'Together'],
+  ['double', 'Double feature'],
 ]
 const personal = [
   'account',
@@ -175,6 +173,7 @@ function Header({ search }: { search: () => void }) {
                   onClick={async () => {
                     if (await act('auth/logout', {})) {
                       syncWallet({ ...d, user: null })
+                      sessionStorage.removeItem('velora-pair')
                       go('home')
                     }
                   }}
@@ -431,6 +430,8 @@ function Screen() {
       return <SchedulePage />
     case 'mood':
       return <Mood />
+    case 'double':
+      return <DoubleFeature />
     case 'together':
     case 'shared':
       return <Together />
@@ -450,19 +451,7 @@ function Screen() {
     case 'privacy':
       return <Information />
     default:
-      return personal.includes(path) ? (
-        <Account />
-      ) : (
-        <Empty
-          action={
-            <a href="#home" className="btn">
-              {tr('Home')}
-            </a>
-          }
-        >
-          {tr('This page is unavailable.')}
-        </Empty>
-      )
+      return personal.includes(path) ? <Account /> : <Recovery />
   }
 }
 export default function Cinema() {
@@ -514,7 +503,7 @@ export default function Cinema() {
         offset.current = data.now - Date.now()
         tick(data.now)
         syncWallet(data)
-        // Preserve the profile language on this browser when the session ends.
+        // Signing out should keep the last language on this device.
         if (data.user?.prefs.language) pickLanguage(languageName(data.user.prefs.language))
         set(data)
         setOffline(false)
@@ -566,16 +555,29 @@ export default function Cinema() {
     document.documentElement.classList.toggle('reduce', !!d?.user?.prefs.motion)
   }, [d?.user?.id, d?.user?.prefs.theme, d?.user?.prefs.contrast, d?.user?.prefs.motion])
   useEffect(() => {
-    const update = () => refresh().catch(() => {})
+    let updating = false
+    const update = async () => {
+      if (updating) return
+      updating = true
+      try {
+        await refresh()
+      } catch {
+      } finally {
+        updating = false
+      }
+    }
     history.scrollRestoration = 'manual'
     function navigate() {
       const hash = location.hash.slice(1) || 'home'
       if (last.current) scroll.current[last.current] = window.scrollY
-      last.current = hash
+      const changed = !!last.current && last.current !== hash
+      if (changed) show(undefined)
       setUrl(hash)
+      last.current = hash
       sign(null)
       find(false)
       requestAnimationFrame(() => {
+        if (changed) document.querySelector('main')?.focus({ preventScroll: true })
         window.scrollTo(0, scroll.current[hash] || 0)
       })
       update()
@@ -605,30 +607,15 @@ export default function Cinema() {
   }, [countdown])
   if (!d)
     return (
-      <main className="opening">
-        <div className="wrap bar">
-          <Brand />
-        </div>
-        <section className="hero">
-          <Backdrop src="/art/wide-0.webp" />
-          <div className="wrap hero-content">
-            {offline ? (
-              <div className="row wraprow">
-                <button className="btn primary" onClick={() => refresh().catch(() => {})}>
-                  {tr('Connection unavailable · Retry')}
-                </button>
-                <a className="btn glass" href="/wallet/pass.html">
-                  {tr('Offline wallet')}
-                </a>
-              </div>
-            ) : (
-              <div role="status" className="kicker">
-                {tr('Loading showtimes…')}
-              </div>
-            )}
-          </div>
-        </section>
-      </main>
+      <Locale.Provider value={language}>
+        <Opening
+          offline={offline}
+          retry={() => {
+            setOffline(false)
+            void refresh().catch(() => {})
+          }}
+        />
+      </Locale.Provider>
     )
   const login = (done?: () => void) => sign({ done })
   function save(m: Movie) {
@@ -664,7 +651,11 @@ export default function Cinema() {
           t: tr,
         }}
       >
+        <button className="skip" onClick={() => document.querySelector('main')?.focus()}>
+          {tr('Skip to content')}
+        </button>
         <Header search={() => find(true)} />
+        {busy && <div className="pending" role="status" aria-label={tr('Working…')} />}
         {offline && (
           <div className="offline">
             {tr('Offline · Availability may have changed.')}{' '}
@@ -678,12 +669,13 @@ export default function Cinema() {
             {tr('Resume checkout ·')} {tr(d.hold.seats.join(', '))} <Countdown end={d.hold.expires} />
           </a>
         )}
-        <main data-view={path} key={url}>
+        <main data-view={path} key={url} tabIndex={-1} aria-busy={busy}>
           <Screen />
         </main>
         <footer className="wrap between wraprow">
           <Brand />
           <nav className="row wraprow">
+            <a href="#double">{tr('Double feature')}</a>
             <a href="#about">{tr('About')}</a>
             <a href="#help">{tr('Help & FAQ')}</a>
             <a href="#privacy">{tr('Privacy & demo')}</a>

@@ -48,9 +48,17 @@ The initial seed provides 24 films, four cities, 12 halls, four layouts, 10 cust
 3. In the 16-column Gampaha Hall 2, aisles follow 4 and 12. F7 through F10 form one centred block. Placing an aisle after 8 rules it out. Standard seats cost LKR 1,000 each. Replacing one adult with a child in a group of three yields LKR 2,650. A couple pair consumes two seats and contributes one LKR 3,200 line.
 4. Interpret local dates and times at UTC+05:30. A screening at 18:30 with 15 minutes of trailers and a 110-minute film ends at 20:35. The cutoff is inclusive. Turnaround applies to hall scheduling only, so a 10-minute turnaround permits the next start at 20:45.
 
+## Group planning and seat previews
+
+Together considers adjacent blocks that fit the party and child count. It sorts matches by group cost and seat score. For equal scores a deadline favours a later departure to the cinema, while an open-ended search favours an earlier start. Film rating and screening ID break remaining ties. If no exact match exists, the planner suggests changing just one constraint. Each plan or poll expires after 48 hours and can be revoked.
+
+Double feature uses `lib/outings.ts` to price each eligible screening once. It then pairs different films at one branch with the chosen minimum break and a maximum gap of two hours. It ranks by combined cost, shorter break, then seat quality. The link carries public filters and screening IDs in its fragment. It does not create a hold. Checkout remains separate for each film.
+
+The sightline illustration in `app/seat-view.tsx` projects a screen and foreground rows from the selected position, adding space for aisles. Dimensions are estimates. Cost sharing divides whole rupees and assigns the remainder one rupee per guest, or follows the existing ticket lines.
+
 ## API reference
 
-All paths below use the `/api/` prefix. POST accepts JSON objects, the `X-Velora: 1` header and same-origin browser requests. Sign-in sets a 14-day HttpOnly SameSite session cookie. The server applies the Secure attribute under HTTPS. Opaque plan URLs expose filters only. QR codes contain just the ticket reference. Access checks run on the server before staff or account operations.
+All paths below use the `/api/` prefix. POST accepts JSON objects, the `X-Velora: 1` header and same-origin browser requests. Sign-in sets a 14-day HttpOnly SameSite session cookie. The server applies the Secure attribute under HTTPS. Shared plans expose the filters, expiry and any poll options and counts. A signed-in voter can also see their own choice. QR codes contain just the ticket reference. Access checks run on the server before staff or account operations.
 
 | Method and path | Access | Inputs and successful result |
 | --- | --- | --- |
@@ -62,6 +70,7 @@ All paths below use the `/api/` prefix. POST accepts JSON objects, the `X-Velora
 | POST profile | Signed in | Name, appearance, genre preferences, branch, session or password controls. Returns true. |
 | POST watchlist | Signed in | Movie id toggles saved status. |
 | POST groups, groups/revoke | Signed in | Party, children, dates, cinema, film, times and budget return an expiring plan. Revoke accepts an owned plan id. |
+| POST groups/vote | Signed in | Plan id and screening id. An empty show withdraws the current vote. Returns updated totals. |
 | POST holds, holds/release | Signed in | Show id, seats, child count and quoted total return an expiring hold. Release uses the hold id. |
 | POST payments | Hold owner | Hold id and Success, Decline or Cancel. Returns the booking on success or the simulated outcome. |
 | POST bookings/cancel, bookings/rate | Booking owner | Reference id and optional rating from one to five. Enforces admission and timing constraints. |
@@ -74,6 +83,10 @@ All paths below use the `/api/` prefix. POST accepts JSON objects, the `X-Velora
 | POST admin/verify | Staff | Reference id with optional admit flag. Returns Active, Accepted, Already used, Cancelled, Expired or Invalid and available booking details. |
 
 Failures return an error string in a JSON object. Common statuses are 400 for validation, 401 for authentication, 403 for permissions or request origin, 404 for missing resources, 409 for conflicts and 429 for repeated failed sign-in attempts.
+
+## Hosted operation
+
+In production, the server authenticates email and password through Firebase. The corresponding user id is stored in the PostgreSQL user record. The configured staff UID determines access. Login creates an application session. The Vercel production identity exchanges OIDC credentials through Google Workload Identity Federation. The Cloud SQL connector and IAM provide database access. Local SQLite uses separate test identities.
 
 ## Deployment boundary
 

@@ -1,5 +1,8 @@
 'use client'
 import { formatMessage, useText } from './i18n'
+import { SeatView } from './seat-view'
+import { splitCost } from '../lib/outings'
+import { Eye, Copy } from 'lucide-react'
 import { keepPass } from './wallet'
 import { useState, useEffect, useRef } from 'react'
 import {
@@ -26,7 +29,6 @@ import {
   clock,
   colOf,
   context,
-  dateKey,
   dateLabel,
   label,
   money,
@@ -54,7 +56,6 @@ import {
   poster,
   Countdown,
   message,
-  api,
 } from './shared'
 
 function Summary({ q }: { q: Quote }) {
@@ -108,16 +109,20 @@ export function SeatMap() {
     )
   const [budget, limit] = useState(query.get('budget') || ''),
     [mode, setMode] = useState<Mode>(query.get('party') ? 'Value' : 'Best overall'),
-    [accessible, wheel] = useState(false)
+    [accessible, wheel] = useState(query.get('access') === '1')
   const [ids, set] = useState<string[]>(() => {
     if (!s || !query.has('party')) return []
-    return smartSeat(context(d, s).hall, s, party, +budget, kids, 'Value')?.seats || []
+    return (
+      smartSeat(context(d, s).hall, s, party, budget ? +budget : Infinity, kids, 'Value', accessible)
+        ?.seats || []
+    )
   })
   const [zoom, scale] = useState(1),
     [list, display] = useState(false),
     [info, hint] = useState(''),
     [compare, setCompare] = useState(false),
-    [preview, show] = useState(false)
+    [preview, show] = useState(false),
+    [highlight, light] = useState('')
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = scroller.current
@@ -192,14 +197,19 @@ export function SeatMap() {
       sold = s!.sold.includes(id),
       held = s!.held.includes(id)
     const state = sold ? 'Booked' : held ? 'Held' : selected ? 'Selected' : 'Available'
-    const description = id + ' · ' + kind + ' · ' + money(price(kind, s!.prices)) + ' · ' + state
+    const muted =
+      !!highlight &&
+      (highlight === 'access' ? !['Wheelchair', 'Companion'].includes(kind) : highlight !== kind)
+    const description = [id, kind, state, money(price(kind, s!.prices))].join(' · ')
     return (
       <button
         type="button"
         key={id}
         data-seat={id}
         title={tr(description)}
-        className={'seat ' + state + ' ' + kind}
+        className={
+          'seat ' + state + ' ' + kind + (muted && !selected && !sold && !held ? ' outside-tier' : '')
+        }
         aria-label={tr(description)}
         aria-pressed={selected}
         disabled={sold || held}
@@ -235,13 +245,9 @@ export function SeatMap() {
         ) : kind === 'Wheelchair' ? (
           <Accessibility />
         ) : (
-          colOf(id)
+          !list && id
         )}
-        {list && (
-          <span>
-            {id} · {tr(kind)} · {tr(state)} · {tr(money(price(kind, s!.prices)))}
-          </span>
-        )}
+        {list && <span>{tr(description)}</span>}
       </button>
     )
   }
@@ -261,6 +267,9 @@ export function SeatMap() {
       }
     >
       <Steps at={0} />
+      {preview && ids.length > 0 && (
+        <SeatView art={wide(movie)} seats={ids} hall={hall} close={() => show(false)} />
+      )}
       {compare && (
         <Modal title={tr('Compare seats')} close={() => setCompare(false)}>
           <small>
@@ -426,6 +435,33 @@ export function SeatMap() {
                 </div>
               )}
             </div>
+            <div className="seat-tools">
+              <Select
+                label={tr('Highlight seats')}
+                value={highlight}
+                on={light}
+                all={tr('All prices')}
+                options={[
+                  ...tiers
+                    .filter((v) => v !== 'Wheelchair' && v !== 'Companion')
+                    .map(
+                      (v) =>
+                        [
+                          v,
+                          tr(v) +
+                            ' · ' +
+                            tr(money(price(v, s.prices))) +
+                            (v === 'Couple' ? tr(' / pair') : ''),
+                        ] as [string, string],
+                    ),
+                  ['access', tr('Accessible') + ' · ' + tr(money(s.prices.Standard))],
+                ]}
+              />
+              <button className="btn" onClick={() => show(true)} disabled={!ids.length}>
+                <Eye size={17} />
+                {tr('View from your seat')}
+              </button>
+            </div>
             <div className="map-scroll" ref={scroller}>
               <div
                 className={list ? 'seat-list' : 'seat-map'}
@@ -510,16 +546,9 @@ export function SeatMap() {
               {q && (
                 <div className="breakdown">
                   <Summary q={q} />
-                  <button className="link" onClick={() => show(!preview)}>
+                  <button className="link" onClick={() => show(true)}>
                     {tr('View estimate')}
                   </button>
-                  {preview && (
-                    <p>
-                      {tr('Seat')} {tr(q.seats[0])} {tr('is in row')} {rowOf(q.seats[0]) + 1} {tr('of')}{' '}
-                      {hall.rows}, {Math.abs(colOf(q.seats[0]) - (hall.cols + 1) / 2)}{' '}
-                      {tr('seats from the centre line.')}
-                    </p>
-                  )}
                 </div>
               )}
             </>
@@ -777,7 +806,7 @@ function TicketView({ booking: b }: { booking: Booking }) {
       ]
       const localized = document.documentElement.lang !== 'en'
       async function renderLines(rows: string[], y: number) {
-        // Use browser shaping for Sinhala and Tamil conjuncts. Keep QR data separate.
+        // Let the browser shape joined glyphs before adding the text to the PDF.
         await document.fonts.ready
         const canvas = document.createElement('canvas')
         canvas.width = 1100
@@ -804,6 +833,23 @@ function TicketView({ booking: b }: { booking: Booking }) {
       toast('Download failed. Use Print to save your ticket.')
     }
   }
+  const [equal, equally] = useState(true)
+  const shares = equal ? splitCost(b.total, b.seats.length) : b.lines.map((line) => line.price)
+  const info = [
+    m.title,
+    tr(name),
+    tr(dateLabel(s.start, true)) + ' · ' + clock(s.start) + ' – ' + tr(finish(s)),
+    ...shares.map(
+      (amount, i) =>
+        (equal ? tr('Guest') + ' ' + (i + 1) : tr(b.lines[i].label)) + ' · ' + tr(money(amount)),
+    ),
+    tr('Total') + ' · ' + tr(money(b.total)),
+  ]
+  let itinerary = ''
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('velora-pair') || 'null')
+    if (saved?.shows?.includes(s.id) && saved.path.startsWith('double?')) itinerary = saved.path
+  } catch {}
   const confirmed = path !== 'order' && path !== 'pass'
   return (
     <Page
@@ -833,7 +879,7 @@ function TicketView({ booking: b }: { booking: Booking }) {
                   {tr('Starts in')} <Countdown long end={s.start} />
                 </>
               ) : (
-                'Screening in progress'
+                tr('Screening in progress')
               )}
             </small>
           )}
@@ -863,6 +909,63 @@ function TicketView({ booking: b }: { booking: Booking }) {
           </>
         )}
       </div>
+      {itinerary && (
+        <a className="link" href={'#' + itinerary}>
+          {tr('Back to double feature')} →
+        </a>
+      )}
+      {active && b.seats.length > 1 && (
+        <details className="panel costs">
+          <summary>{tr('Split the cost')}</summary>
+          <div className="stack">
+            <div className="row tabs">
+              {[true, false].map((v) => (
+                <button
+                  key={String(v)}
+                  className={v === equal ? 'selected' : ''}
+                  aria-pressed={v === equal}
+                  onClick={() => equally(v)}
+                >
+                  {tr(v ? 'Equal shares' : 'By ticket')}
+                </button>
+              ))}
+            </div>
+            {shares.map((amount, i) => (
+              <div className="between cost-share" key={i}>
+                <span>
+                  {equal
+                    ? tr('Guest') + ' ' + (i + 1)
+                    : b.lines[i].seats.join(' + ') + ' · ' + tr(b.lines[i].label)}
+                </span>
+                <b>{tr(money(amount))}</b>
+              </div>
+            ))}
+            <div className="between">
+              <b>{tr('Total')}</b>
+              <strong className="gold">{tr(money(b.total))}</strong>
+            </div>
+            <small>
+              {tr(
+                'For planning only. The copy omits seat numbers, the booking reference and the QR code. No money is requested.',
+              )}
+            </small>
+            <button
+              className="btn"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(info.join('\n'))
+                  toast('Cost breakdown copied')
+                } catch {
+                  window.prompt(tr('Copy breakdown'), info.join('\n'))
+                }
+              }}
+            >
+              <Copy size={17} />
+              {tr('Copy breakdown')}
+            </button>
+          </div>
+        </details>
+      )}
       {active && (
         <details className="panel">
           <summary>{tr('Offline CinemaPass')}</summary>

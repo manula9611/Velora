@@ -1,4 +1,3 @@
-/* Midnight Gold — shared surfaces and navigation */
 :root {
   --bg: #060608;
   --panel: #111116;
@@ -111,7 +110,6 @@ dialog > div > .between:first-child {
   box-shadow: 0 12px 45px #0009;
   transform: rotate(-3deg);
 }
-/* Full bleed feature and live shortcut */
 @media screen {
   body:has(main[data-view='home'] .hero):not(:has(.resume, .offline)) header {
     position: absolute;
@@ -283,7 +281,6 @@ dialog > div > .between:first-child {
 .quick-show .between > svg {
   color: var(--gold);
 }
-/* Shelves */
 .shelfbar {
   margin-top: 18px;
   border: 0;
@@ -400,7 +397,6 @@ dialog > div > .between:first-child {
 .locations {
   gap: 8px;
 }
-/* Seats, receipt and pass */
 .steps {
   list-style: none;
   display: flex;
@@ -561,7 +557,6 @@ dialog > div > .between:first-child {
   background: var(--raised);
   color: var(--text);
 }
-/* Customer and staff workspaces */
 .wallet-row {
   border-left: 4px solid var(--accent);
 }

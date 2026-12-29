@@ -226,7 +226,7 @@ async function serial<T>(run: (db: DB, now: number) => Promise<T>) {
   store.ready = today
   return result
 }
-// Keep a single writer per process. SQL locks also protect against other workers.
+// The queue is local to this process. PostgreSQL workers also take the transaction lock.
 export function transaction<T>(run: (db: DB, now: number) => Promise<T>) {
   const task = store.queue.then(() => serial(run))
   store.queue = task.catch(() => {})

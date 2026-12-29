@@ -1,5 +1,4 @@
-// Run via npm run test:competition. The service checks use an isolated in-memory
-// database. Browser checks use the separate disposable server from preview.cjs.
+// Service calls and browser bookings need separate inventories.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { execFileSync } = require('node:child_process')
@@ -513,7 +512,6 @@ async function browser() {
       const activate = async (selector) => {
         const target = p.locator(selector).first()
         await target.waitFor()
-        // Reach the next control with real Tab presses, including the sign-in dialog.
         for (let i = 0; i < 320; i++) {
           if (await target.evaluate((el) => el === document.activeElement)) break
           await p.keyboard.press('Tab')
@@ -630,8 +628,7 @@ async function browser() {
         await ff.reload()
         await ff.waitForSelector('html[lang=' + code + '] .language-picker')
         await ff.waitForSelector('main[data-view=showtimes] .show')
-        // Snapshot every computed size first. Cascading 200% through nested elements
-        // would otherwise make a button inside another enlarged element 400%.
+        // Measure before resizing so nested text doubles only once.
         await ff.evaluate(async () => {
           await document.fonts.ready
           const sizes = Array.from(document.querySelectorAll('body, body *:not(svg,svg *)'), (el) => [

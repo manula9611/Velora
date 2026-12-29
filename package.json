@@ -10,6 +10,7 @@
     "check": "tsc --noEmit",
     "test:competition": "node tests/preview.cjs competition",
     "test:languages": "node tests/preview.cjs languages",
+    "test:experience": "node tests/preview.cjs experience",
     "test:browser": "node tests/preview.cjs",
     "format": "prettier --write app lib tests *.json next.config.mjs"
   },

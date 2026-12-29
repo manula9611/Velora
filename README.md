@@ -19,6 +19,12 @@ npm run dev
 
 Open [VELORA](http://127.0.0.1:3000/). The first API request creates and seeds `data/velora.sqlite`. You can close the browser or restart the app without losing your bookings. To run the optimized build use `npm run build` followed by `npm start`. Both commands that start a server bind to the local machine by default.
 
+## Plan a longer visit
+
+[Build a double feature](https://velora-pulz27.vercel.app/#double) to match two different films at the same branch. Set a minimum interval, one group budget and optional access requirements. The planner checks seat availability for both films. Copy the itinerary to share filters and times, then book each show separately.
+
+Use **Highlight seats** to find a price category. Select a seat and open **View from your seat** to compare illustrated positions. Hall geometry is approximate. After checkout, **Split the cost** can divide the total evenly or list the ticket prices. The copied note leaves out admission codes and seat numbers.
+
 ## Try a complete booking
 
 1. Open [Together](http://127.0.0.1:3000/#together). The default group has four guests, LKR 4,500 and a 21:00 deadline. A fresh demo offers Nightfall at 18:30 in Gampaha Hall 2. If the show has started, choose tomorrow.
@@ -66,6 +72,7 @@ The app uses hash navigation, tabs and dialogs to group the 40 planned views.
 | `npm run build` | Production build |
 | `npm run test:browser` | After building, launch a disposable production server on port 3110 and exercise two browser sessions. Requires Microsoft Edge. Screenshots and test files go to `tmp/browser`. |
 | `npm run test:languages` | After building, check Sinhala and Tamil on four viewport widths in Edge. Uses port 3110. Run separately from the browser suite. |
+| `npm run test:experience` | After building, use Edge on port 3116 to test missing pages, loading, reconnection, itineraries, seat previews, cost sharing and a simulated camera stream. |
 | `npm run test:competition` | After building, run the 80 competition cases with disposable SQLite databases on port 3114. Requires Edge and the Playwright Chromium and Firefox browsers. |
 | `npm run format` | Format source files with Prettier |
 

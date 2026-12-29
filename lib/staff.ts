@@ -16,7 +16,7 @@ import {
 } from './model'
 import { DB, get, list, save, update } from './db'
 import { token } from './seed'
-import { cancel, check, integer, oneOf, Payload, release, str, values } from './service'
+import { cancel, check, integer, oneOf, Payload, release, str } from './service'
 
 function rates(p: unknown) {
   check(p && typeof p === 'object', 'Missing prices.')

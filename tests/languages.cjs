@@ -1,4 +1,3 @@
-// Exercise all view families and a translated booking on a disposable server.
 const { chromium } = require('playwright'),
   fs = require('fs'),
   assert = require('node:assert/strict')
@@ -73,17 +72,17 @@ fs.mkdirSync(out, { recursive: true })
         'help',
         'privacy',
         'about',
+        'double',
         'together',
       ])
-        await go(r, r === 'together')
+        await go(r, r === 'together' || r === 'double')
       await p.locator('.group-matches .primary').first().click()
       await p.waitForSelector('.seat-map')
       await inspect('seats', true)
       await p.locator('.seat-summary .primary').click()
       await p.locator('dialog .demo button').first().click()
       await p.waitForSelector('main[data-view=review] .primary')
-      // A returning customer can override a saved preference. Prove the server
-      // restores it independently of the browser's local selection.
+      // Clear the browser choice to test the profile on its own.
       const choose = async (value, tag) => {
         await p.locator('.language-picker select').selectOption(value)
         await p.waitForSelector('html[lang=' + tag + '] .language-picker')

@@ -1,4 +1,4 @@
-// Scope is /wallet/ only. Never cache API responses or ticket details.
+// Only the wallet HTML belongs in this cache. Saved passes stay in browser storage.
 const shell = '/wallet/pass.html'
 const cache = 'velora-wallet-shell-v1'
 self.addEventListener('install', (event) =>

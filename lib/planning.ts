@@ -62,9 +62,10 @@ export function groupResults(d: Data, f: Filters) {
     .sort(
       (a, b) =>
         a.q.total - b.q.total ||
-        Number(b.movie.id === 'm0' && b.hall.id === 'v0h1') -
-          Number(a.movie.id === 'm0' && a.hall.id === 'v0h1') ||
-        a.s.start - b.s.start,
+        b.q.score - a.q.score ||
+        (f.until ? b.s.start - a.s.start : a.s.start - b.s.start) ||
+        b.movie.score - a.movie.score ||
+        a.s.id.localeCompare(b.s.id),
     )
   const alternatives = ['from', 'until', 'budget'].flatMap((key) =>
     matches
@@ -75,7 +76,7 @@ export function groupResults(d: Data, f: Filters) {
   return { results: exact.slice(0, 3), alternatives }
 }
 
-// Include both cleaning intervals, including when a previous film ran past midnight.
+// Cleaning can push the next available slot into the following day.
 export function hallSlot(shows: Screening[], hall: string, start: number, duration: number) {
   let free = start
   const conflicts: Screening[] = []

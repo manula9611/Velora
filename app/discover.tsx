@@ -1,6 +1,7 @@
 'use client'
+import { Recovery, Marquee } from './states'
 import { useText } from './i18n'
-import { groupResults, nextScreenings } from '../lib/planning'
+import { groupResults } from '../lib/planning'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
@@ -8,9 +9,7 @@ import {
   BookmarkCheck,
   ChevronLeft,
   ChevronRight,
-  CircleHelp,
   Clock3,
-  Info,
   MapPin,
   Search,
   Share2,
@@ -34,7 +33,6 @@ import {
   fits,
   localDate,
   money,
-  range,
   smartSeat,
   Filters,
   Plan,
@@ -45,6 +43,7 @@ import {
   Backdrop,
   Page,
   Empty,
+  upcomingByFilm,
   Field,
   Select,
   Dates,
@@ -53,7 +52,6 @@ import {
   wide,
   days,
   schedule,
-  go,
   useRemember,
   useRecent,
   LinkMore,
@@ -93,7 +91,7 @@ function NextShow({ movie }: { movie: Movie }) {
   const tr = useText()
 
   const { d, t } = useApp()
-  const s = useMemo(() => nextScreenings(d).get(movie.id), [d, movie.id])
+  const s = upcomingByFilm(d).get(movie.id)
   if (!s) return null
   const { venue, hall } = context(d, s)
   return (
@@ -247,6 +245,20 @@ export function Home() {
           movies={collection.slice(0, 6)}
           reason={tab === 2 ? (m) => rank(d, m).reason : undefined}
         />
+        <a href="#double" className="double-banner">
+          <div className="double-heading">
+            <span className="kicker">{tr('Double feature')}</span>
+            <h2>{tr('Two films, one outing')}</h2>
+            <span className="row">
+              {tr('Build your itinerary')} <ArrowRight size={18} />
+            </span>
+          </div>
+          <div className="double-art" aria-hidden="true">
+            {films.slice(0, 3).map((m) => (
+              <img loading="lazy" key={m.id} alt="" src={poster(m)} />
+            ))}
+          </div>
+        </a>
         <div className="promos">
           <a href="#mood">
             <Sparkles />
@@ -658,15 +670,21 @@ export function SchedulePage() {
 
   const { id, d } = useApp()
   const m = d.movies.find((m) => m.id === id)
+  if (id && !m) return <Recovery />
   return (
     <Page
       title={tr(m?.title || 'Showtimes')}
       eyebrow={m ? 'Choose a showtime' : 'Plan your visit'}
       actions={
-        <a className="btn" href="#together">
-          <UsersRound />
-          {tr('Together')}
-        </a>
+        <div className="row wraprow">
+          <a className="btn" href={m ? '#double?movie=' + m.id : '#double'}>
+            {tr('Double feature')}
+          </a>
+          <a className="btn" href="#together">
+            <UsersRound />
+            {tr('Together')}
+          </a>
+        </div>
       }
     >
       {m && (
@@ -684,7 +702,7 @@ export function Film() {
   const { id, d, save, toast } = useApp()
   const m = d.movies.find((m) => m.id === id)
   useRecent('velora-recent', m?.id)
-  if (!m) return <Empty>{tr('Film unavailable.')}</Empty>
+  if (!m) return <Recovery />
   const saved = d.user?.watchlist.includes(m.id)
   const shows = schedule(d).filter((s) => s.movie === id)
   const similar = showing(d)
@@ -775,6 +793,7 @@ export function Venues() {
   const [q, type] = useState(''),
     [tag, filter] = useState('')
   const v = d.venues.find((b) => b.id === id)
+  if (id && !v) return <Recovery />
   const count = (id: string) => d.halls.filter((h) => h.venue === id).length
   const results = d.venues.filter(
     (v) =>
@@ -1062,7 +1081,9 @@ export function Together() {
       toast(show ? 'Vote saved' : 'Vote withdrawn')
     }
   }
-  if (id && (!plan || error))
+  if (shared && !id) return <Recovery />
+  if (id && !plan && !error) return <Marquee />
+  if (id && error)
     return (
       <Page title={tr('Together')}>
         <Empty>

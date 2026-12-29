@@ -1,9 +1,10 @@
-// Isolate browser tests from both the local demo database and any configured PostgreSQL server.
+// Each run owns a fresh SQLite file, even on a machine configured for cloud development.
 const { spawn } = require('node:child_process')
 const path = require('node:path')
 const dir = path.resolve('tmp', 'browser')
 require('node:fs').mkdirSync(dir, { recursive: true })
-const port = process.argv[2] === 'competition' ? '3114' : '3110'
+const port =
+  process.argv[2] === 'competition' ? '3114' : process.argv[2] === 'experience' ? '3116' : '3110'
 const env = {
   ...process.env,
   DATABASE_URL: '',
@@ -40,7 +41,7 @@ server.on('exit', (code) => {
     const run = spawn(
       process.execPath,
       [
-        ['competition', 'languages'].includes(process.argv[2])
+        ['competition', 'languages', 'experience'].includes(process.argv[2])
           ? 'tests/' + process.argv[2] + '.cjs'
           : 'tests/browser.cjs',
       ],

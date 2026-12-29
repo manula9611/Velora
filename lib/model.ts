@@ -258,7 +258,9 @@ export function quote(h: Hall, p: Prices, ids: string[], children = 0): Quote | 
   return { seats, children, lines, total: lines.reduce((t, l) => t + l.price, 0) }
 }
 export type Mode = 'Best overall' | 'Best view' | 'Value' | 'Aisle' | 'Group'
-export function seatOptions(
+type Block = Quote & { score: number; reason: string }
+function rankSeats(
+  bestOnly: boolean,
   h: Hall,
   s: Screening,
   n: number,
@@ -267,7 +269,12 @@ export function seatOptions(
   mode: Mode = 'Best overall',
   accessible = false,
 ) {
-  const blocks: (Quote & { score: number; reason: string })[] = []
+  const blocks: Block[] = []
+  const compare = (a: Block, b: Block) =>
+    (mode === 'Value' ? a.total - b.total : 0) ||
+    b.score - a.score ||
+    a.total - b.total ||
+    a.seats[0].localeCompare(b.seats[0])
   const taken = new Set([...s.sold, ...s.held])
   if (!Number.isInteger(n) || n < 1 || n > h.cols) return []
   for (let r = 0; r < h.rows; r++)
@@ -290,7 +297,9 @@ export function seatOptions(
       if (mode === 'Best view') score = centre * 50 + distance * 50
       if (mode === 'Aisle' && !aisle) continue
       if (mode === 'Group') score = centre * 50 + distance * 35 + value * 15
-      const reason = [
+      const candidate = { ...q, score, reason: '' }
+      if (bestOnly && blocks.length && compare(candidate, blocks[0]) >= 0) continue
+      candidate.reason = [
         centre > 0.85 ? 'Near the centre' : 'Row ' + ids[0][0],
         distance > 0.88 ? 'balanced viewing distance' : '',
         aisle ? 'beside an aisle' : '',
@@ -298,18 +307,17 @@ export function seatOptions(
       ]
         .filter(Boolean)
         .join(' · ')
-      blocks.push({ ...q, score, reason })
+      if (bestOnly) blocks[0] = candidate
+      else blocks.push(candidate)
     }
-  return blocks.sort(
-    (a, b) =>
-      (mode === 'Value' ? a.total - b.total : 0) ||
-      b.score - a.score ||
-      a.total - b.total ||
-      a.seats[0].localeCompare(b.seats[0]),
-  )
+  return bestOnly ? blocks : blocks.sort(compare)
 }
-export function smartSeat(...args: Parameters<typeof seatOptions>) {
-  return seatOptions(...args).at(0) ?? null
+type SeatRequest = Parameters<typeof rankSeats> extends [boolean, ...infer Rest] ? Rest : never
+export function seatOptions(...args: SeatRequest) {
+  return rankSeats(false, ...args)
+}
+export function smartSeat(...args: SeatRequest) {
+  return rankSeats(true, ...args).at(0) ?? null
 }
 export function status(b: Booking, s: Screening, now = Date.now()) {
   return b.cancelled ? 'Cancelled' : b.used ? 'Checked in' : s.end <= now ? 'Expired' : 'Active'

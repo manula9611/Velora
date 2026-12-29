@@ -1,9 +1,9 @@
 'use client'
 import { useText } from './i18n'
 import { useState } from 'react'
-import { UserRound, ChevronRight, Share2 } from 'lucide-react'
+import { ChevronRight, Share2 } from 'lucide-react'
 import { Booking, clock, dateLabel, context, dateKey, money, status, Prefs } from '../lib/model'
-import { useApp, copy, Page, Movies, Empty, poster, Field, Select, go, useRemember } from './shared'
+import { useApp, copy, Page, Movies, Empty, poster, Select, go, useRemember } from './shared'
 export function Bars({ data }: { data: Record<string, number> }) {
   const tr = useText()
 

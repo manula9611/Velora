@@ -1,4 +1,5 @@
 'use client'
+import { Marquee, Recovery } from './states'
 import { formatMessage, useText } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { hallSlot } from '../lib/planning'
@@ -14,7 +15,6 @@ import {
   ChartColumn,
   History,
   Camera,
-  ChevronRight,
   Download,
   Plus,
   ScanLine,
@@ -33,7 +33,6 @@ import {
   localDate,
   minute,
   money,
-  Movie,
   Prices,
   range,
   Screening,
@@ -74,10 +73,10 @@ const sectionIcons: Record<string, typeof Camera> = {
 export function Admin() {
   const tr = useText()
 
-  const { d, id, query } = useApp()
+  const { d, id } = useApp()
   const [data, set] = useState<StaffData>(),
     [error, fail] = useState('')
-  const page = tabs[id] ? id : 'overview'
+  const page = Object.hasOwn(tabs, id) ? id : 'overview'
   useEffect(() => {
     if (!d.user?.admin) return
     let live = true
@@ -95,6 +94,7 @@ export function Admin() {
       live = false
     }
   }, [d])
+  if (id && !Object.hasOwn(tabs, id)) return <Recovery />
   if (!d.user?.admin)
     return (
       <Page title={tr('Staff access required')}>
@@ -130,7 +130,7 @@ export function Admin() {
           {error ? (
             <p className="error">{tr(error)}</p>
           ) : !data ? (
-            <div className="skeleton" />
+            <Marquee />
           ) : page === 'movies' ? (
             <MovieEditor />
           ) : page === 'cinemas' ? (
@@ -578,7 +578,7 @@ function Rooms() {
                         title={tr(key + ' · ' + tier(h, key))}
                         onClick={() => set({ ...h, custom: { ...h.custom, [key]: category } })}
                       >
-                        {c + 1}
+                        {key}
                       </button>
                     </div>
                   )
@@ -938,9 +938,14 @@ function Verification() {
       if (!live) return
       timer = setInterval(() => {
         if (!el.videoWidth) return
-        canvas.width = el.videoWidth
-        canvas.height = el.videoHeight
-        ctx.drawImage(el, 0, 0)
+        const scale = Math.min(1, 1024 / Math.max(el.videoWidth, el.videoHeight))
+        const width = Math.round(el.videoWidth * scale),
+          height = Math.round(el.videoHeight * scale)
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width
+          canvas.height = height
+        }
+        ctx.drawImage(el, 0, 0, width, height)
         const code = qr(
           ctx.getImageData(0, 0, canvas.width, canvas.height).data,
           canvas.width,
@@ -1306,14 +1311,24 @@ function Heat({ seats }: { seats: string[] }) {
             {range(20).map((c) => {
               const id = label(r, c + 1),
                 n = data[id] || 0
+              const [background, color] =
+                n === 0
+                  ? ['var(--raised)', 'var(--text)']
+                  : n / max < 0.25
+                    ? ['#47391f', '#fff']
+                    : n / max < 0.5
+                      ? ['#715021', '#fff']
+                      : n / max < 0.75
+                        ? ['#d8ab5a', '#17120b']
+                        : ['#ffda8e', '#17120b']
               return (
                 <span
                   key={id}
                   className="heat"
                   title={tr(id + ' · ' + n + ' sales')}
                   style={{
-                    background: 'rgb(245 199 107 / ' + (0.05 + (n / max) * 0.8) + ')',
-                    color: n / max > 0.55 ? '#111' : 'inherit',
+                    background,
+                    color,
                   }}
                 >
                   {id}

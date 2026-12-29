@@ -1,16 +1,4 @@
-import {
-  DB,
-  bulk,
-  demo,
-  get,
-  list,
-  matches,
-  password,
-  save,
-  saveOrders,
-  transaction,
-  update,
-} from './db'
+import { DB, bulk, demo, get, list, matches, password, saveOrders, transaction, update } from './db'
 import { createHash } from 'node:crypto'
 import { groupResults } from './planning'
 import { ref, token } from './seed'
@@ -90,7 +78,7 @@ async function current(db: DB, sid: string): Promise<User | null> {
   }
   return u
 }
-// Only the aggregate and the current voter's choice may leave the server.
+// A shared link exposes totals. The voter can also see their own choice.
 type StoredPlan = Omit<Plan, 'poll'> & { ballot?: { options: string[]; votes: Record<string, string> } }
 function voter(plan: string, uid: string) {
   return createHash('sha256')
@@ -111,13 +99,15 @@ function publicPlan({ id, expires, filters, ballot }: StoredPlan, uid: string): 
 }
 async function state(db: DB, user: User | null, now: number): Promise<Data> {
   const uid = user?.id || ''
-  const orders = await list<Booking>(db, 'bookings', 'WHERE owner=?', uid)
+  const orders = user ? await list<Booking>(db, 'bookings', 'WHERE owner=?', uid) : []
+  const ownedShows = new Set(orders.map((order) => order.show))
   const movies = await list<Movie>(db, 'movies')
   const shows = (await list<Screening>(db, 'shows')).filter(
-    (s) => user?.admin || (!s.cancelled && s.end > now) || orders.some((b) => b.show === s.id),
+    (s) => user?.admin || (!s.cancelled && s.end > now) || ownedShows.has(s.id),
   )
   const index = new Map(shows.map((s) => [s.id, s]))
-  for (const r of await db('SELECT * FROM inventory')) {
+  const ownedFilms = new Set(orders.map((order) => index.get(order.show)?.movie))
+  for (const r of await db('SELECT screening,kind,seat FROM inventory')) {
     const s = index.get(r.screening)
     if (s) s[r.kind === 'sold' ? 'sold' : 'held'].push(r.seat)
   }
@@ -128,17 +118,16 @@ async function state(db: DB, user: User | null, now: number): Promise<Data> {
     orders,
     shows: shows.sort((a, b) => a.start - b.start),
     movies: movies.filter(
-      (m) =>
-        user?.admin ||
-        ['showing', 'soon'].includes(m.status) ||
-        orders.some((o) => index.get(o.show)?.movie === m.id),
+      (m) => user?.admin || ['showing', 'soon'].includes(m.status) || ownedFilms.has(m.id),
     ),
     genres: (await get<{ values: string[] }>(db, 'settings', 'genres'))!.values,
     venues: await list<Venue>(db, 'venues'),
     halls: await list<Hall>(db, 'halls'),
-    hold: (await list<Hold>(db, 'holds', 'WHERE owner=?', uid))[0] || null,
-    plans: (await list<StoredPlan>(db, 'plans', 'WHERE owner=?', uid)).map((p) => publicPlan(p, uid)),
-    sessions: (await db('SELECT id FROM sessions WHERE owner=?', uid)).length,
+    hold: user ? (await list<Hold>(db, 'holds', 'WHERE owner=?', uid))[0] || null : null,
+    plans: user
+      ? (await list<StoredPlan>(db, 'plans', 'WHERE owner=?', uid)).map((p) => publicPlan(p, uid))
+      : [],
+    sessions: user ? (await db('SELECT id FROM sessions WHERE owner=?', uid)).length : 0,
   }
 }
 async function auth(db: DB, action: string, p: Payload, now: number, sid: string) {

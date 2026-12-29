@@ -1,7 +1,7 @@
 'use client'
 import { useText, translate } from './i18n'
 import { getImageProps } from 'next/image'
-import { createContext, useMemo, useContext, useState, useEffect, useRef, ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import { Star, Bookmark, BookmarkCheck, X, ArrowRight, Clapperboard, Clock3 } from 'lucide-react'
 import { nextScreenings } from '../lib/planning'
 import {
@@ -20,6 +20,7 @@ import {
 export async function api<T = unknown>(path: string, payload?: object): Promise<T> {
   const r = await fetch('/api/' + path, {
     cache: 'no-store',
+    signal: AbortSignal.timeout(payload ? 45000 : 25000),
     ...(payload
       ? {
           method: 'POST',
@@ -43,8 +44,7 @@ export const wide = (m: Movie) =>
     : m.art < 4 && !m.posterId
       ? '/art/wide-' + m.art + '.webp'
       : poster(m)
-// A portrait phone shows only a crop of the wide frame. Keep enough pixels
-// for that crop, and leave uploaded artwork on its original API URL.
+// The portrait crop needs fewer pixels. Keep staff uploads on the artwork route.
 export function Backdrop({ src }: { src: string }) {
   const mobile = src.startsWith('/art/wide-')
     ? getImageProps({ src, width: 2098, height: 749, sizes: '570px', alt: '' }).props
@@ -59,11 +59,20 @@ export function Backdrop({ src }: { src: string }) {
 export function days(now: number) {
   return range(7).map((i) => dateKey(now + i * day))
 }
+const nextBySnapshot = new WeakMap<Data, ReturnType<typeof nextScreenings>>()
+export function upcomingByFilm(d: Data) {
+  let index = nextBySnapshot.get(d)
+  if (!index) {
+    index = nextScreenings(d)
+    nextBySnapshot.set(d, index)
+  }
+  return index
+}
 export function schedule(d: Data) {
   return d.shows.filter((s) => !s.cancelled && s.start > d.now)
 }
 export function message(e: unknown) {
-  return e instanceof Error && e.message !== 'Failed to fetch'
+  return e instanceof Error && e.name !== 'TimeoutError' && e.message !== 'Failed to fetch'
     ? e.message
     : 'Unable to connect. Check your connection and retry.'
 }
@@ -238,7 +247,7 @@ export function Movies({
   const tr = useText()
 
   const { d } = useApp()
-  const next = useMemo(() => nextScreenings(d), [d])
+  const next = upcomingByFilm(d)
   return movies.length ? (
     <div className={'posters ' + (shelf ? 'shelf' : '')}>
       {movies.map((m) => (
