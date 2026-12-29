@@ -1,0 +1,46 @@
+// Isolate browser tests from both the local demo database and any configured PostgreSQL server.
+const { spawn } = require('node:child_process')
+const path = require('node:path')
+const dir = path.resolve('tmp', 'browser')
+require('node:fs').mkdirSync(dir, { recursive: true })
+const env = {
+  ...process.env,
+  DATABASE_URL: '',
+  VELORA_DEMO_PASSWORD: '',
+  VELORA_ADMIN_PASSWORD: '',
+  VELORA_SQLITE: path.join(dir, 'e2e-' + Date.now() + '.sqlite'),
+  TEST_URL: 'http://127.0.0.1:3110/',
+}
+const args = [require.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', '3110']
+const server = spawn(process.execPath, args, { env, stdio: 'inherit', windowsHide: true })
+let finished = false
+server.on('exit', (code) => {
+  if (!finished) {
+    console.error('Test server exited early', code)
+    process.exitCode = 1
+  }
+})
+;(async () => {
+  try {
+    let ready = false
+    for (let i = 0; i < 50 && server.exitCode === null; i++) {
+      await new Promise((r) => setTimeout(r, 400))
+      try {
+        if ((await fetch(env.TEST_URL + 'api/state')).ok) {
+          ready = true
+          break
+        }
+      } catch {}
+    }
+    if (!ready || server.exitCode !== null) throw Error('Test server did not start')
+    const run = spawn(process.execPath, ['tests/browser.cjs'], {
+      env,
+      stdio: 'inherit',
+      windowsHide: true,
+    })
+    process.exitCode = await new Promise((resolve) => run.once('exit', (c) => resolve(c ?? 1)))
+  } finally {
+    finished = true
+    server.kill()
+  }
+})()

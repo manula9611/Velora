@@ -1,0 +1,80 @@
+# Architecture and API
+
+## Request path
+
+The browser loads one Next.js application. `app/page.tsx` owns navigation, the session-aware state, theme and sign-in return. The discovery, personal, booking and admin modules render the feature areas. The browser sends JSON to `app/api/[...path]/route.ts`. The server dispatches to `lib/service.ts` and runs staff operations in `lib/staff.ts`. `lib/model.ts` contains the shared price, inventory, screening and recommendation rules. The seed catalogue and rolling programme live in `lib/seed.ts`.
+
+```mermaid
+sequenceDiagram
+  participant C as Customer
+  participant S as Next.js API
+  participant D as Database
+  participant A as Staff
+  C->>S: Hold screening and selected seats
+  S->>D: Check account, time, seat rules and price
+  alt All seats available
+    D-->>C: Atomic hold and server expiry
+    C->>S: Simulate payment against hold
+    S->>D: Recheck and convert claim to sale
+    D-->>C: One booking reference and CinemaPass
+    A->>S: Verify reference and confirm entry
+    S->>D: Record first check-in
+    D-->>A: Accepted or previous status
+  else Conflict
+    D-->>C: No partial hold, refresh map
+  end
+```
+
+## Persistence
+
+The database schema is created by `lib/db.ts`. Related values such as movie metadata, user preferences and historical line items live in JSON text columns. A relational key protects each screening and seat pair. This compact schema groups several of the plan's proposed tables.
+
+| Tables | Stored data |
+| --- | --- |
+| users, sessions, attempts | Identity, salted scrypt hashes, role and preferences, session ownership and expiry, time-limited login failures |
+| movies, artwork, venues, halls, shows, settings | Film metadata, public image payloads, cinema and seat configurations, schedules and screening prices, genres and rolling programme date |
+| holds, inventory | One live hold per account. Unique primary key on screening and seat. Each inventory row points at a hold or confirmed booking. Absence represents a free seat. |
+| bookings, payments | Unique reference and source hold, owner, line items, ticket state, first admission timestamp, rating and simulated payment attempts |
+| plans, activity | Revocable 48-hour plan filters and staff audit records. Cancellation and release alerts are stored on affected accounts. |
+
+The app serializes transactions using a process queue and either SQLite `BEGIN IMMEDIATE` or a PostgreSQL transaction advisory lock. This simple demo trades throughput for deterministic cross-session behavior. Expired holds are purged on API requests, including seat availability reads. The browser refreshes state on navigation, focus, reconnection and periodic polling. The database decides ownership, expiration, seat availability and price at confirmation. Repeated successful payment requests return the original booking through the unique source hold. Booking history remains after cancellation. The original seat assignment and amounts are stored with the booking.
+
+The initial seed provides 24 films, four cities, 12 halls, four layouts, 10 customers, one administrator, 100 historical orders and 20 upcoming orders. At a change of local date, the server extends the sample schedule for the original halls without overwriting edited shows. Each hall keeps its existing layout once it has screenings. Create a new version for future use.
+
+## SmartSeat and TimeMatch
+
+1. Enumerate same-row blocks of the requested size and reject any crossing a physical aisle. Exclude unavailable seats, invalid companion or couple allocations and prices above the hard budget.
+2. Calculate a weighted score using centre alignment (30), distance from the preferred row (25), adjacency (20), value (15) and aisle preference (10). Strict proposals always keep the party together. The default favours an interior block. Aisle mode requires an edge. Value mode compares price first. Resolve ties by lower price and then seat ID.
+3. In the 16-column Gampaha Hall 2, aisles follow 4 and 12. F7 through F10 form one centred block. Placing an aisle after 8 rules it out. Standard seats cost LKR 1,000 each. Replacing one adult with a child in a group of three yields LKR 2,650. A couple pair consumes two seats and contributes one LKR 3,200 line.
+4. Interpret local dates and times at UTC+05:30. A screening at 18:30 with 15 minutes of trailers and a 110-minute film ends at 20:35. The cutoff is inclusive. Turnaround applies to hall scheduling only, so a 10-minute turnaround permits the next start at 20:45.
+
+## API reference
+
+All paths below use the `/api/` prefix. POST accepts JSON objects, the `X-Velora: 1` header and same-origin browser requests. Sign-in sets a 14-day HttpOnly SameSite session cookie. The server applies the Secure attribute under HTTPS. Opaque plan URLs expose filters only. QR codes contain just the ticket reference. Access checks run on the server before staff or account operations.
+
+| Method and path | Access | Inputs and successful result |
+| --- | --- | --- |
+| GET state | Public | Returns catalogue, cinemas, halls, screening prices, unavailable labels and server time. Includes the viewer's profile, orders, plans and hold when signed in. |
+| GET groups/{id} | Link holder | Returns safe plan filters and expiry while active. |
+| GET artwork/{id} | Public | Returns uploaded PNG, JPEG or WebP content. |
+| POST auth/register, auth/login | Public | Email and password, plus name for registration. Returns true and sets a cookie. |
+| POST auth/logout | Any | Empty body. Ends the current session. |
+| POST profile | Signed in | Name, appearance, genre preferences, branch, session or password controls. Returns true. |
+| POST watchlist | Signed in | Movie id toggles saved status. |
+| POST groups, groups/revoke | Signed in | Party, children, dates, cinema, film, times and budget return an expiring plan. Revoke accepts an owned plan id. |
+| POST holds, holds/release | Signed in | Show id, seats, child count and quoted total return an expiring hold. Release uses the hold id. |
+| POST payments | Hold owner | Hold id and Success, Decline or Cancel. Returns the booking on success or the simulated outcome. |
+| POST bookings/cancel, bookings/rate | Booking owner | Reference id and optional rating from one to five. Enforces admission and timing constraints. |
+| GET admin/overview | Staff | Orders, account summaries, attempts, live hold count and audit records. |
+| POST admin/movies, admin/genres, admin/artwork | Staff | Movie metadata, genre changes or image MIME type and base64 payload up to 2 MB decoded. Returns id or success. |
+| POST admin/cinemas, admin/halls | Staff | Branch or hall details, access, capacity, aisles, custom seat categories. Returns success. |
+| POST admin/showtimes, admin/showtimes/cancel | Staff | Film, hall, timestamp, trailer and turnaround minutes, language, format and prices return a show id. Cancellation expects a show id and reviewed booking count. |
+| POST admin/prices | Staff | Show id and all six positive whole LKR rates. Only unlocked shows may change. |
+| POST admin/users | Staff | Account id, version, reason, optional sessionsOnly. Revokes sessions or changes access. |
+| POST admin/verify | Staff | Reference id with optional admit flag. Returns Active, Accepted, Already used, Cancelled, Expired or Invalid and available booking details. |
+
+Failures return an error string in a JSON object. Common statuses are 400 for validation, 401 for authentication, 403 for permissions or request origin, 404 for missing resources, 409 for conflicts and 429 for repeated failed sign-in attempts.
+
+## Deployment boundary
+
+This is a demonstration implementation. It serializes database work, polls for changes and loads a full schedule snapshot. For a public production service, separate the demo seed and staff access, move uploaded media to managed storage, review account recovery and retention, and load-test the target database and inventory strategy. The current checkout only simulates outcomes.

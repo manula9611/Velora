@@ -1,0 +1,5 @@
+query Catalogue @auth(level: NO_ACCESS) {
+  films { id body }
+  cinemas { id body }
+  auditoriums { id body }
+}

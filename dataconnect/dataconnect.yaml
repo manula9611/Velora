@@ -1,0 +1,12 @@
+specVersion: "v1"
+serviceId: "velora"
+location: "asia-southeast1"
+schema:
+  source: "./schema"
+  datasource:
+    postgresql:
+      database: "velora"
+      cloudSql:
+        instanceId: "velora-fdc"
+      schemaValidation: "COMPATIBLE"
+connectorDirs: ["./catalogue"]

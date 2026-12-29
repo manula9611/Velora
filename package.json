@@ -1,0 +1,49 @@
+{
+  "name": "velora-cinema",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack -H 127.0.0.1",
+    "build": "next build --webpack",
+    "start": "next start -H 127.0.0.1",
+    "test": "tsx --test tests/*.test.ts",
+    "check": "tsc --noEmit",
+    "test:browser": "node tests/preview.cjs",
+    "format": "prettier --write app lib tests *.json next.config.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "latest",
+    "@fontsource-variable/noto-sans-sinhala": "latest",
+    "@fontsource-variable/noto-sans-tamil": "latest",
+    "@fontsource-variable/space-grotesk": "latest",
+    "@fontsource/barlow-condensed": "latest",
+    "@fontsource/ibm-plex-mono": "latest",
+    "@google-cloud/cloud-sql-connector": "^1.13.2",
+    "@vercel/oidc": "^6.0.8",
+    "google-auth-library": "^11.4.1",
+    "jspdf": "latest",
+    "jsqr": "latest",
+    "lucide-react": "latest",
+    "next": "16.5.3",
+    "pg": "^8.23.1",
+    "postgres": "^3.4.7",
+    "qrcode": "^1.5.4",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "latest",
+    "@types/node": "^24",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "latest",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "prettier": "^3.10.3",
+    "sharp": "latest",
+    "tsx": "latest",
+    "typescript": "^5.9.3"
+  }
+}

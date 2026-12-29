@@ -1,0 +1,776 @@
+'use client'
+import { useState, useEffect, useRef } from 'react'
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  Download,
+  CalendarPlus,
+  LockKeyhole,
+  Printer,
+  Sparkles,
+  Ticket,
+  Accessibility,
+  Minus,
+  Plus,
+  Armchair,
+} from 'lucide-react'
+import {
+  Booking,
+  Hold,
+  Mode,
+  Quote,
+  clock,
+  colOf,
+  context,
+  dateKey,
+  dateLabel,
+  label,
+  money,
+  pair,
+  price,
+  quote,
+  range,
+  rowOf,
+  smartSeat,
+  status,
+  tier,
+  tiers,
+} from '../lib/model'
+import { Page, useApp, go, Empty, Field, Select, poster, Countdown, message, api } from './shared'
+
+function Summary({ q }: { q: Quote }) {
+  return (
+    <div className="stack invoice">
+      {q.lines.map((l) => (
+        <div className="between" key={l.seats.join()}>
+          <span>
+            {l.seats.join(' + ')} · {l.label}
+          </span>
+          <b>{money(l.price)}</b>
+        </div>
+      ))}
+      <div className="between total">
+        <b>Total</b>
+        <strong>{money(q.total)}</strong>
+      </div>
+    </div>
+  )
+}
+export function SeatMap() {
+  const { d, id, query, act, toast, busy, login, t, now } = useApp()
+  const s = d.shows.find((v) => v.id === id)
+  const count = Number(query.get('party')),
+    initialParty = Number.isInteger(count) && count >= 1 && count <= 12 ? count : 4
+  const [party, group] = useState(initialParty),
+    [kids, child] = useState(
+      Math.min(initialParty, Math.max(0, Math.floor(Number(query.get('children')) || 0))),
+    )
+  const [budget, limit] = useState(query.get('budget') || ''),
+    [mode, setMode] = useState<Mode>(query.get('party') ? 'Value' : 'Best overall'),
+    [accessible, wheel] = useState(false)
+  const [ids, set] = useState<string[]>(() => {
+    if (!s || !query.has('party')) return []
+    return smartSeat(context(d, s).hall, s, party, +budget, kids, 'Value')?.seats || []
+  })
+  const [zoom, scale] = useState(1),
+    [list, display] = useState(false),
+    [info, hint] = useState(''),
+    [preview, show] = useState(false)
+  const scroller = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = scroller.current
+    if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
+  }, [zoom, list])
+  if (!s || s.cancelled || s.start <= d.now)
+    return (
+      <Page title="Screening unavailable">
+        <Empty
+          action={
+            <a className="btn" href="#showtimes">
+              All showtimes
+            </a>
+          }
+        >
+          Choose a future screening.
+        </Empty>
+      </Page>
+    )
+  const { movie, venue, hall } = context(d, s)
+  const blocked = ids.some((id) => s.sold.includes(id) || s.held.includes(id))
+  const q = quote(hall, s.prices, ids, kids)
+  const max = budget === '' ? Infinity : Number(budget)
+  const suggested = smartSeat(hall, s, party, max, kids, mode, accessible)
+  const selection = quote(hall, s.prices, ids, 0)
+  const error = blocked
+    ? 'Availability changed. Clear your selection and try another block.'
+    : ids.length && !q
+      ? 'Choose complete pairs and one standard seat per child.'
+      : q && q.total > max
+        ? 'This selection exceeds your budget.'
+        : ''
+  function choose(seat: string) {
+    const group = pair(hall, seat)
+    if (group.some((x) => s!.held.includes(x) || s!.sold.includes(x))) return
+    const remove = ids.includes(seat)
+    let next = remove ? ids.filter((x) => !group.includes(x)) : [...new Set([...ids, ...group])]
+    if (remove && tier(hall, seat) === 'Wheelchair')
+      next = next.filter((x) => x !== label(rowOf(seat), colOf(seat) + 1))
+    if (remove && tier(hall, seat) === 'Companion') next = ids.filter((x) => x !== seat)
+    if (next.length > 12) {
+      toast('Select up to 12 seats per booking.')
+      return
+    }
+    set(next)
+    hint(
+      seat +
+        ' · ' +
+        tier(hall, seat) +
+        ' · ' +
+        money(price(tier(hall, seat), s!.prices)) +
+        (tier(hall, seat) === 'Couple' ? ' per pair' : ''),
+    )
+  }
+  function recommend() {
+    if (suggested) {
+      set(suggested.seats)
+      hint(suggested.reason)
+    } else hint('No adjacent block fits these preferences. Try another time or adjust the group.')
+  }
+  async function reserve() {
+    if (!q || error) return
+    const hold = await act<Hold>('holds', { show: id, seats: q.seats, children: kids, total: q.total })
+    if (hold) go('review/' + hold.id + '?show=' + id)
+  }
+  function seat(id: string) {
+    const kind = tier(hall, id),
+      selected = ids.includes(id),
+      sold = s!.sold.includes(id),
+      held = s!.held.includes(id)
+    const state = sold ? 'Booked' : held ? 'Held' : selected ? 'Selected' : 'Available'
+    const description = id + ' · ' + kind + ' · ' + money(price(kind, s!.prices)) + ' · ' + state
+    return (
+      <button
+        type="button"
+        key={id}
+        data-seat={id}
+        title={description}
+        className={'seat ' + state + ' ' + kind}
+        aria-label={description}
+        aria-pressed={selected}
+        disabled={sold || held}
+        onClick={() => choose(id)}
+        onFocus={() => hint(description)}
+        onKeyDown={(e) => {
+          const dir: Record<string, number[]> = {
+            ArrowLeft: [0, -1],
+            ArrowRight: [0, 1],
+            ArrowUp: [-1, 0],
+            ArrowDown: [1, 0],
+          }
+          const by = dir[e.key]
+          if (!by) return
+          e.preventDefault()
+          for (let n = 1; n <= 20; n++) {
+            const key = label(rowOf(id) + by[0] * n, colOf(id) + by[1] * n)
+            const other = document.querySelector<HTMLButtonElement>('[data-seat="' + key + '"]')
+            if (!other) break
+            if (!other.disabled) {
+              other.focus()
+              break
+            }
+          }
+        }}
+      >
+        {sold ? (
+          <LockKeyhole />
+        ) : held ? (
+          <Clock />
+        ) : selected ? (
+          <Check />
+        ) : kind === 'Wheelchair' ? (
+          <Accessibility />
+        ) : (
+          colOf(id)
+        )}
+        {list && (
+          <span>
+            {id} · {kind} · {state} · {money(price(kind, s!.prices))}
+          </span>
+        )}
+      </button>
+    )
+  }
+  return (
+    <Page
+      title={t('Choose seats')}
+      eyebrow={movie.title + ' · ' + venue.name + ' · ' + hall.name}
+      actions={
+        <div className="stack small-gap">
+          <strong>
+            {dateLabel(s.start)} · {clock(s.start)}
+          </strong>
+          <small>
+            {s.format} · {s.language}
+          </small>
+        </div>
+      }
+    >
+      <div className="booking-grid">
+        <div className="stack">
+          <details
+            className="panel smart-options"
+            open={typeof window !== 'undefined' && window.innerWidth > 767}
+          >
+            <summary>SmartSeat · {party} guests</summary>
+            <div className="stack compact">
+              <div className="between wraprow">
+                <span className="row gold">
+                  <Sparkles />
+                  Preferences
+                </span>
+                <label className="row check">
+                  <input
+                    type="checkbox"
+                    checked={accessible}
+                    onChange={(e) => wheel(e.target.checked)}
+                  />
+                  Wheelchair space
+                </label>
+              </div>
+              <div className="fields">
+                <Select
+                  label="Group size"
+                  options={range(12).map((i) => String(i + 1))}
+                  value={String(party)}
+                  on={(v) => {
+                    group(+v)
+                    child(Math.min(kids, +v))
+                  }}
+                />
+                <Select
+                  label="Children"
+                  options={range(party <= 12 && party >= 0 ? party + 1 : 1).map(String)}
+                  value={String(kids)}
+                  on={(v) => child(+v)}
+                />
+                <Field label="Budget · LKR">
+                  <input
+                    placeholder="Any"
+                    type="number"
+                    min={1}
+                    value={budget}
+                    onChange={(e) => limit(e.target.value)}
+                  />
+                </Field>
+                <Select
+                  label="Preference"
+                  options={['Best overall', 'Best view', 'Value', 'Aisle', 'Group']}
+                  value={mode}
+                  on={(v) => setMode(v as Mode)}
+                />
+              </div>
+              <div className="between wraprow">
+                <small>
+                  {suggested
+                    ? suggested.seats.join(', ') + ' · ' + suggested.reason
+                    : 'No adjacent seats fit these limits.'}
+                </small>
+                <button className="btn" disabled={!suggested} onClick={recommend}>
+                  <Sparkles size={16} />
+                  Select best seats
+                </button>
+              </div>
+            </div>
+          </details>
+          <div className="panel stack map-panel">
+            <div className="between">
+              <button className="link" onClick={() => display(!list)}>
+                {list ? 'Show seat map' : 'Show seat list'}
+              </button>
+              {!list && (
+                <div className="row">
+                  <button
+                    className="icon circle"
+                    aria-label="Zoom out"
+                    onClick={() => scale(Math.max(0.8, zoom - 0.2))}
+                  >
+                    <Minus />
+                  </button>
+                  <small>{Math.round(zoom * 100)}%</small>
+                  <button
+                    className="icon circle"
+                    aria-label="Zoom in"
+                    onClick={() => scale(Math.min(1.8, zoom + 0.2))}
+                  >
+                    <Plus />
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="map-scroll" ref={scroller}>
+              <div
+                className={list ? 'seat-list' : 'seat-map'}
+                style={{ '--size': Math.round(34 * zoom) + 'px' } as React.CSSProperties}
+              >
+                {!list && <div className="screen">Screen</div>}
+                {range(hall.rows).map((r) => (
+                  <div className="seat-row" key={r}>
+                    <b>{String.fromCharCode(65 + r)}</b>
+                    {range(hall.cols).map((c) => (
+                      <div key={c} className={hall.aisles.includes(c) ? 'aisle' : ''}>
+                        {seat(label(r, c + 1))}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="legend row wraprow">
+              <span>
+                <Armchair />
+                Available
+              </span>
+              <span>
+                <Check className="gold" />
+                Selected
+              </span>
+              <span>
+                <LockKeyhole />
+                Booked
+              </span>
+              <span>
+                <Clock />
+                Held
+              </span>
+              <span>
+                <Accessibility />
+                Accessible
+              </span>
+            </div>
+            <small aria-live="polite">
+              {info || 'Select a seat for its category and price. Swipe to move across the map.'}
+            </small>
+            <details>
+              <summary>Seat categories & prices</summary>
+              <div className="fields">
+                {tiers.map((kind) => (
+                  <small className={'tier ' + kind} key={kind}>
+                    {kind} · {money(price(kind, s.prices))}
+                    {kind === 'Couple' ? ' / pair' : ''}
+                  </small>
+                ))}
+              </div>
+              <p>
+                Children · {money(s.prices.Child)} on standard seats. Couples occupy two seats.
+                Companion seats require the neighbouring wheelchair space.
+              </p>
+            </details>
+          </div>
+        </div>
+        <aside className="panel stack seat-summary" aria-live="polite">
+          <div className="between">
+            <h3>
+              {ids.length} {ids.length === 1 ? 'seat' : 'seats'} selected
+            </h3>
+            <button
+              className="link"
+              onClick={() => {
+                set([])
+                hint('')
+              }}
+            >
+              Clear
+            </button>
+          </div>
+          {ids.length ? (
+            <>
+              <b className="gold">{selection?.seats.join(' · ') || ids.join(' · ')}</b>
+              {q && (
+                <div className="breakdown">
+                  <Summary q={q} />
+                  <button className="link" onClick={() => show(!preview)}>
+                    View estimate
+                  </button>
+                  {preview && (
+                    <p>
+                      Seat {q.seats[0]} is in row {rowOf(q.seats[0]) + 1} of {hall.rows},{' '}
+                      {Math.abs(colOf(q.seats[0]) - (hall.cols + 1) / 2)} seats from the centre line.
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
+          ) : (
+            <p>Choose seats manually or let SmartSeat find a block for your group.</p>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          {d.hold && d.hold.expires > now ? (
+            <a className="btn primary" href={'#review/' + d.hold.id}>
+              Resume checkout
+            </a>
+          ) : (
+            <button
+              className="btn primary"
+              disabled={!q || !!error || busy}
+              onClick={() => (d.user ? reserve() : login(reserve))}
+            >
+              {t('Review selection')} <span className="mobile">{q ? money(q.total) : ''}</span>
+              <ArrowRight size={17} />
+            </button>
+          )}
+          <small>SeatLock starts after review is requested. Seats are held for up to 5 minutes.</small>
+        </aside>
+      </div>
+    </Page>
+  )
+}
+function ScreeningInfo({ show }: { show: string }) {
+  const { d } = useApp()
+  const s = d.shows.find((s) => s.id === show)!
+  const { movie, hall, venue } = context(d, s)
+  return (
+    <div className="row film-summary">
+      <img src={poster(movie)} alt="" />
+      <div>
+        <h2>{movie.title}</h2>
+        <p>
+          {venue.name} · {hall.name} · {s.format} · {s.language}
+        </p>
+        <small>
+          {dateLabel(s.start, true)} · {clock(s.start)}
+        </small>
+      </div>
+    </div>
+  )
+}
+export function BookingFlow() {
+  const { d, id, query, path, now, act, toast, refresh, busy } = useApp()
+  const [outcome, scenario] = useState('Success'),
+    [unknown, uncertain] = useState(false)
+  const b = d.orders.find((b) => b.id === id || b.hold === id)
+  const h = d.hold?.id === id ? d.hold : null
+  const sid = h?.show || query.get('show')
+  const retry = sid ? 'seats/' + sid : 'showtimes'
+  const valid = h && h.expires > now
+  if (b) return <TicketView booking={b} />
+  if (['confirmed', 'pass', 'order'].includes(path))
+    return (
+      <Page title="Booking unavailable" narrow>
+        <Empty
+          action={
+            <a className="btn" href="#history">
+              My bookings
+            </a>
+          }
+        >
+          No matching booking in this account.
+        </Empty>
+      </Page>
+    )
+  if (!valid || path === 'failed')
+    return (
+      <Page
+        title={
+          valid ? 'Payment declined' : query.get('cancel') ? 'Payment cancelled' : 'SeatLock expired'
+        }
+        narrow
+      >
+        <div className="panel stack">
+          {sid && d.shows.some((s) => s.id === sid) && <ScreeningInfo show={sid} />}
+          <p>
+            {valid
+              ? 'The simulated payment was declined. Your selection is still held.'
+              : 'The reservation has been released. No payment was taken.'}
+          </p>
+          {valid && <Countdown end={h.expires} />}
+          <a className="btn primary" href={'#' + (valid ? 'checkout/' + id + '?show=' + sid : retry)}>
+            {valid ? 'Retry payment' : 'Choose seats'}
+          </a>
+        </div>
+      </Page>
+    )
+  async function pay() {
+    try {
+      const res = await act<{ id?: string }>('payments', { id, outcome }, true)
+      go(
+        res?.id
+          ? 'confirmed/' + res.id
+          : 'failed/' + id + '?show=' + sid + (outcome === 'Cancel' ? '&cancel=1' : ''),
+      )
+    } catch (e) {
+      try {
+        const fresh = await refresh()
+        const order = fresh.orders.find((b) => b.hold === id)
+        if (order) go('confirmed/' + order.id)
+        else toast(message(e))
+      } catch {
+        uncertain(true)
+      }
+    }
+  }
+  const checkout = path === 'checkout'
+  return (
+    <Page
+      title={checkout ? 'Simulated checkout' : 'Review booking'}
+      narrow
+      eyebrow={checkout ? 'Step 3 of 3' : 'Step 2 of 3'}
+      actions={<Countdown end={h.expires} />}
+    >
+      <div className="panel stack">
+        <ScreeningInfo show={h.show} />
+        <Summary q={h} />
+        {checkout ? (
+          <>
+            <Field label="Simulated payment outcome">
+              <select value={outcome} onChange={(e) => scenario(e.target.value)}>
+                <option>Success</option>
+                <option>Decline</option>
+                <option>Cancel</option>
+              </select>
+            </Field>
+            <p>Demo only. No card information is collected and no money changes hands.</p>
+            {unknown ? (
+              <button
+                className="btn primary"
+                onClick={() =>
+                  refresh()
+                    .then(() => uncertain(false))
+                    .catch(() => toast('Still offline. Reconnect to check your booking.'))
+                }
+              >
+                Check payment status
+              </button>
+            ) : (
+              <button className="btn primary" disabled={busy} onClick={pay}>
+                {busy
+                  ? 'Checking…'
+                  : outcome === 'Cancel'
+                    ? 'Cancel payment'
+                    : 'Simulate payment · ' + money(h.total)}
+              </button>
+            )}
+            <a className="link" href={'#review/' + id + '?show=' + sid}>
+              Back to review
+            </a>
+          </>
+        ) : (
+          <>
+            <a className="btn primary" href={'#checkout/' + id + '?show=' + sid}>
+              Continue to checkout <ArrowRight />
+            </a>
+            <button
+              className="link"
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  confirm('Release these seats and return to the map?') &&
+                  (await act('holds/release', { id }))
+                )
+                  go(retry)
+              }}
+            >
+              Release and change seats
+            </button>
+          </>
+        )}
+      </div>
+    </Page>
+  )
+}
+function TicketView({ booking: b }: { booking: Booking }) {
+  const { d, path, act, now, toast, busy } = useApp()
+  const [qr, render] = useState('')
+  const s = d.shows.find((s) => s.id === b.show)!
+  const { movie: m, hall, venue } = context(d, s)
+  const state = status(b, s, now),
+    active = state === 'Active'
+  useEffect(() => {
+    if (active)
+      import('qrcode')
+        .then((mod) => mod.toDataURL(b.id, { width: 360, margin: 4, errorCorrectionLevel: 'M' }))
+        .then(render)
+        .catch(() => toast('QR unavailable. Use the reference at the entrance.'))
+  }, [active, b.id])
+  const name = venue.name + ' · ' + hall.name
+  function calendar() {
+    const stamp = (n: number) => new Date(n).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
+    const escape = (s: string) => s.replace(/[\\,;]/g, (k) => '\\' + k).replace(/[\r\n]+/g, ' ')
+    const file = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//VELORA//Cinema//EN',
+      'BEGIN:VEVENT',
+      'UID:' + b.id + '@velora.test',
+      'DTSTAMP:' + stamp(now),
+      'DTSTART:' + stamp(s.start),
+      'DTEND:' + stamp(s.end),
+      'SUMMARY:' + escape(m.title),
+      'LOCATION:' + escape(name),
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n')
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([file], { type: 'text/calendar' }))
+    a.download = b.id + '.ics'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+  async function pdf() {
+    try {
+      const { jsPDF } = await import('jspdf')
+      const doc = new jsPDF({ unit: 'mm', format: [110, 210] })
+      doc.setFillColor(14, 16, 22)
+      doc.rect(0, 0, 110, 210, 'F')
+      doc.setTextColor(245, 199, 107)
+      doc.setFontSize(15)
+      doc.text('VELORA    /    CinemaPass', 9, 15)
+      doc.setTextColor(255, 255, 255)
+      doc.setFontSize(18)
+      doc.text(doc.splitTextToSize(m.title, 90).slice(0, 2), 9, 31)
+      doc.setFontSize(11)
+      doc.text(
+        [
+          name,
+          dateLabel(s.start, true) + '    ' + clock(s.start) + '    ' + s.format,
+          b.seats.join('  '),
+          [...new Set(b.lines.map((l) => l.label))].join(' / '),
+          money(b.total),
+        ],
+        9,
+        51,
+        { lineHeightFactor: 1.65 },
+      )
+      doc.addImage(qr, 'PNG', 21, 90, 68, 68)
+      doc.setFont('courier', 'bold')
+      doc.setFontSize(14)
+      doc.text(b.id, 55, 167, { align: 'center' })
+      doc.setFontSize(10)
+      doc.text('DEMO PASS  /  ' + state.toUpperCase(), 55, 182, { align: 'center' })
+      doc.save(b.id + '.pdf')
+    } catch {
+      toast('Download failed. Use Print to save your ticket.')
+    }
+  }
+  const confirmed = path !== 'order' && path !== 'pass'
+  return (
+    <Page
+      title={confirmed ? 'Booking confirmed' : path === 'order' ? 'Booking details' : 'CinemaPass'}
+      narrow
+      eyebrow={confirmed ? 'Simulated payment successful' : 'VELORA tickets'}
+      actions={confirmed ? <CheckCircle2 className="gold" size={34} /> : null}
+    >
+      <div className="panel pass stack">
+        <div className="between">
+          <b className="gold">VELORA / CinemaPass</b>
+          <span className="tag">{state}</span>
+        </div>
+        <ScreeningInfo show={s.id} />
+        <b>{b.seats.join(' · ')}</b>
+        <small>
+          {[...new Set(b.lines.map((l) => l.label))].join(' · ')} · {money(b.total)}
+        </small>
+        <div className="code stack">
+          {active && qr && <img src={qr} alt={'Ticket QR for ' + b.id} />}
+          <strong className="mono">{b.id}</strong>
+          {active && (
+            <small>
+              {s.start > now ? (
+                <>
+                  Starts in <Countdown long end={s.start} />
+                </>
+              ) : (
+                'Screening in progress'
+              )}
+            </small>
+          )}
+        </div>
+      </div>
+      <div className="row wraprow">
+        {confirmed && (
+          <a className="btn primary" href={'#pass/' + b.id}>
+            <Ticket />
+            Open ticket
+          </a>
+        )}
+        {active && (
+          <>
+            <button className={'btn ' + (!confirmed ? 'primary' : '')} onClick={pdf} disabled={!qr}>
+              <Download />
+              Download PDF
+            </button>
+            <button className="btn" onClick={() => print()}>
+              <Printer />
+              Print
+            </button>
+            <button className="btn" onClick={calendar}>
+              <CalendarPlus />
+              Calendar
+            </button>
+          </>
+        )}
+      </div>
+      {path === 'order' ? (
+        <div className="panel stack">
+          <Summary q={b} />
+          <div className="row wraprow">
+            <a className="btn" href={'#pass/' + b.id}>
+              Open ticket
+            </a>
+            <a className="btn" href={'#showtimes/' + m.id}>
+              Book again
+            </a>
+          </div>
+          {active && s.start > now && (
+            <button
+              className="link danger"
+              disabled={busy}
+              onClick={async () => {
+                if (
+                  confirm(
+                    'Cancel ' +
+                      m.title +
+                      ' for ' +
+                      b.seats.join(', ') +
+                      ' · ' +
+                      money(b.total) +
+                      ' · ' +
+                      b.id +
+                      '? This releases the seats.',
+                  ) &&
+                  (await act('bookings/cancel', { id: b.id }))
+                )
+                  toast('Booking cancelled.')
+              }}
+            >
+              Cancel booking
+            </button>
+          )}
+          {!!b.used && (
+            <Select
+              label="Your rating"
+              value={String(b.rating || '')}
+              all="Rate this film"
+              options={range(5).map((i) => [String(i + 1), '★'.repeat(i + 1)])}
+              on={(v) => {
+                if (v) act('bookings/rate', { id: b.id, rating: +v })
+              }}
+            />
+          )}
+        </div>
+      ) : (
+        <a className="link" href={'#order/' + b.id}>
+          Manage booking
+        </a>
+      )}
+      <a className="link" href="#tickets">
+        All tickets
+      </a>
+    </Page>
+  )
+}
