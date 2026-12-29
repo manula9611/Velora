@@ -129,6 +129,25 @@ dialog > div > .between:first-child {
     color: var(--gold);
   }
 }
+.opening .bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  color: white;
+}
+.opening .hero:after {
+  background:
+    linear-gradient(0deg, #060608, transparent 65%), linear-gradient(#06060899, transparent 25%);
+}
+.hero .hero-img {
+  animation: none;
+}
+.home > section.stack {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 460px;
+}
 .hero {
   height: auto;
   --accent: var(--gold);
@@ -303,6 +322,9 @@ dialog > div > .between:first-child {
   border-radius: 16px;
 }
 .poster-score {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   position: absolute;
   top: 14px;
   left: 11px;
@@ -712,13 +734,21 @@ dialog > div > .between:first-child {
     gap: 5px;
   }
   .slider .circle {
+    min-width: 44px;
+    min-height: 44px;
     background: #09090ba8;
     border: 1px solid #ffffff40;
     width: 42px;
     height: 42px;
   }
+  .dots {
+    gap: 0;
+  }
+  .dots button {
+    min-width: 32px;
+  }
   .dots button:after {
-    width: 15px;
+    width: 23px;
   }
   .dots button.on:after {
     width: 27px;

@@ -1,4 +1,5 @@
 'use client'
+import dynamic from 'next/dynamic'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   House,
@@ -35,9 +36,16 @@ import {
 import { syncWallet } from './wallet'
 import { translate } from './i18n'
 import { Home, Explore, Film, Venues, SchedulePage, Mood, Together } from './discover'
-import { BookingFlow, SeatMap } from './booking'
-import { Account, Information } from './personal'
-import { Admin } from './admin'
+const loading = () => (
+  <div className="wrap">
+    <div className="skeleton" role="status" aria-label="Loading page" />
+  </div>
+)
+const Admin = dynamic(() => import('./admin').then((m) => m.Admin), { loading })
+const Account = dynamic(() => import('./personal').then((m) => m.Account), { loading })
+const Information = dynamic(() => import('./personal').then((m) => m.Information), { loading })
+const BookingFlow = dynamic(() => import('./booking').then((m) => m.BookingFlow), { loading })
+const SeatMap = dynamic(() => import('./booking').then((m) => m.SeatMap), { loading })
 
 const nav = [
   ['home', 'Home'],
@@ -515,7 +523,7 @@ export default function Cinema() {
     addEventListener('hashchange', navigate)
     addEventListener('online', update)
     addEventListener('focus', update)
-    const timer = setInterval(() => tick(Date.now() + offset.current), 1000)
+
     const sync = setInterval(() => {
       if (!document.hidden) update()
     }, 12000)
@@ -523,22 +531,43 @@ export default function Cinema() {
       removeEventListener('hashchange', navigate)
       removeEventListener('online', update)
       removeEventListener('focus', update)
-      clearInterval(timer)
       clearInterval(sync)
     }
   }, [refresh])
+  const countdown =
+    !!d?.hold ||
+    ['review', 'checkout', 'confirmed', 'failed', 'pass', 'order', 'tickets', 'admin'].includes(path)
+  useEffect(() => {
+    if (!countdown) return
+    const timer = setInterval(() => tick(Date.now() + offset.current), 1000)
+    return () => clearInterval(timer)
+  }, [countdown])
   if (!d)
     return (
-      <div className="loading wrap">
-        <Brand />
-        {offline ? (
-          <button className="btn" onClick={() => refresh().catch(() => {})}>
-            Connection unavailable · Retry
-          </button>
-        ) : (
-          <div className="skeleton" aria-label="Loading films" />
-        )}
-      </div>
+      <main className="opening">
+        <div className="wrap bar">
+          <Brand />
+        </div>
+        <section className="hero">
+          <img className="hero-img" fetchPriority="high" alt="" src="/art/wide-0.webp" />
+          <div className="wrap hero-content">
+            {offline ? (
+              <div className="row wraprow">
+                <button className="btn primary" onClick={() => refresh().catch(() => {})}>
+                  Connection unavailable · Retry
+                </button>
+                <a className="btn glass" href="/wallet/pass.html">
+                  Offline wallet
+                </a>
+              </div>
+            ) : (
+              <div role="status" className="kicker">
+                Loading showtimes…
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
     )
   const login = (done?: () => void) => sign({ done })
   function save(m: Movie) {

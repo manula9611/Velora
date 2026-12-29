@@ -1,6 +1,6 @@
 'use client'
 import { createContext, useMemo, useContext, useState, useEffect, useRef, ReactNode } from 'react'
-import { Bookmark, BookmarkCheck, X, ArrowRight, Clapperboard, Clock3 } from 'lucide-react'
+import { Star, Bookmark, BookmarkCheck, X, ArrowRight, Clapperboard, Clock3 } from 'lucide-react'
 import { nextScreenings } from '../lib/planning'
 import {
   clock,
@@ -162,7 +162,7 @@ export function Poster({ m, reason, next }: { m: Movie; reason?: string; next?: 
           <img loading="lazy" alt="" src={poster(m)} />
           {m.score > 0 && (
             <span className="poster-score">
-              ★ <b>{m.score.toFixed(1)}</b>
+              <Star fill="currentColor" size={12} /> <b>{m.score.toFixed(1)}</b>
             </span>
           )}
         </div>

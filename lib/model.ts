@@ -141,14 +141,22 @@ export function localDate(key: string, clock = '00:00') {
 export function clock(time: number) {
   return new Date(time + 330 * minute).toISOString().slice(11, 16)
 }
+const shortDate = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Colombo',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+})
+const longDate = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Colombo',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
 export function dateLabel(time: number | string, year = false) {
-  return new Date(typeof time === 'string' ? localDate(time) : time).toLocaleDateString('en-GB', {
-    timeZone: 'Asia/Colombo',
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: year ? 'numeric' : undefined,
-  })
+  const stamp = typeof time === 'string' ? localDate(time) : time
+  return Number.isFinite(stamp) ? (year ? longDate : shortDate).format(stamp) : 'Invalid date'
 }
 export function finish(s: Screening) {
   return clock(s.end) + (dateKey(s.end) !== dateKey(s.start) ? ' · ' + dateLabel(s.end) : '')
