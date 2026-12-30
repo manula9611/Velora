@@ -1,7 +1,7 @@
 'use client'
 import { Recovery, Marquee } from './states'
 import { useText } from './i18n'
-import { groupResults } from '../lib/planning'
+import { groupResults, initialGroupPlan } from '../lib/planning'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
@@ -762,18 +762,7 @@ export function Together() {
   const tr = useText()
 
   const { d, id, path, act, toast, login, busy } = useApp()
-  const initial = dateKey(d.now + (clock(d.now) >= '18:30' ? day : 0))
-  const [f, set] = useRemember<Filters>('planner-' + id, {
-    date: initial,
-    last: initial,
-    from: '17:00',
-    until: '21:00',
-    venue: '',
-    people: 4,
-    children: 0,
-    budget: 4500,
-    movie: '',
-  })
+  const [f, set] = useRemember<Filters>('planner-' + id, () => initialGroupPlan(d))
   const shared = path === 'shared'
   const [plan, load] = useState<Plan>(),
     [error, fail] = useState('')

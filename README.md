@@ -27,7 +27,7 @@ Use **Highlight seats** to find a price category. Select a seat and open **View 
 
 ## Try a complete booking
 
-1. Open [Together](http://127.0.0.1:3000/#together). The default group has four guests, LKR 4,500 and a 21:00 deadline. A fresh demo offers Eka Geyi Sokari at 18:30 in Gampaha Hall 2. If the show has started, choose tomorrow.
+1. Open [Together](http://127.0.0.1:3000/#together). The default group has four guests, LKR 4,500 and a 21:00 deadline. A fresh demo offers Eka Geyi Sokari at 18:30 in Gampaha Hall 2. The planner starts on the first evening with a matching group of seats. Select tomorrow for a fresh programme.
 2. Select **Review seats**. The recommended F7 through F10 cost LKR 4,000. The screening ends at 20:35, including trailers. If seats have sold, choose a different day or block.
 3. Select **Review selection** and sign in with the demo customer button. The server holds the block for up to five minutes.
 4. Open the same screening in a private window. The clock icons indicate held seats. Return to the first window, continue to checkout and try **Decline**, then **Retry payment** and **Success**.

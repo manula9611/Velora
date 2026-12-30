@@ -41,16 +41,40 @@ export function valueSeats(people: number, budget: number, children: number, acc
   }
 }
 
+// Availability changes throughout the evening. Pick a date only when the
+// planner opens for the first time, so a refresh never changes a visitor's filters.
+export function initialGroupPlan(d: Data): Filters {
+  const defaults = {
+    from: '17:00',
+    until: '21:00',
+    venue: '',
+    people: 4,
+    children: 0,
+    budget: 4500,
+    movie: '',
+  }
+  const find = valueSeats(defaults.people, defaults.budget, defaults.children)
+  // Both catalogue reads return sessions in start-time order.
+  const first = d.shows.find((s) => {
+    if (s.cancelled || s.start <= d.now || !fits(s, defaults.from, defaults.until)) return false
+    const { hall, venue } = context(d, s)
+    return venue.open && !!find(hall, s)
+  })
+  const date = dateKey(first?.start ?? d.now)
+  return { ...defaults, date, last: date }
+}
+
 export function groupResults(d: Data, f: Filters) {
   const findSeats = valueSeats(f.people, Infinity, f.children)
   const venues = f.venues?.length ? f.venues : f.venue ? [f.venue] : []
+  const firstDay = localDate(f.date),
+    afterLast = localDate(f.last) + day
   const matches = d.shows.flatMap((s) => {
-    const date = dateKey(s.start)
     if (
       s.cancelled ||
       s.start <= d.now ||
-      date < f.date ||
-      date > f.last ||
+      s.start < firstDay ||
+      s.start >= afterLast ||
       (f.movie && s.movie !== f.movie)
     )
       return []
@@ -58,6 +82,7 @@ export function groupResults(d: Data, f: Filters) {
     if (!venue.open || (venues.length && !venues.includes(venue.id))) return []
     const q = findSeats(hall, s)
     if (!q) return []
+    const date = dateKey(s.start)
     const start = f.from ? localDate(date, f.from) : 0
     const end = f.until ? localDate(date, f.until) + (f.until < f.from ? day : 0) : Infinity
     const changes = [

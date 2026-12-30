@@ -21,7 +21,7 @@ import {
   Plan,
   StaffData,
 } from '../lib/model'
-import { groupResults, hallSlot, nextScreenings } from '../lib/planning'
+import { groupResults, initialGroupPlan, hallSlot, nextScreenings } from '../lib/planning'
 import { venues, halls, programme, catalogue } from '../lib/seed'
 import { guestSnapshot } from '../lib/guest'
 import { transaction } from '../lib/db'
@@ -70,6 +70,25 @@ const data: Data = {
   sessions: 0,
   demo: true,
 }
+test('First group visit skips late, full and over-budget sessions before choosing the earliest usable evening', () => {
+  const tomorrow = shift(s.start + day)
+  const late = shift(localDate(date, '20:30'))
+  const full = {
+    ...s,
+    sold: Array.from(
+      { length: h.rows * h.cols },
+      (_, i) => String.fromCharCode(65 + Math.floor(i / h.cols)) + ((i % h.cols) + 1),
+    ),
+  }
+  const premium = { ...s, prices: { ...s.prices, Standard: 1200 } }
+  for (const first of [late, full, premium, { ...s, cancelled: true }]) {
+    const filters = initialGroupPlan({ ...data, shows: [first, tomorrow] })
+    assert.equal(filters.date, dateKey(tomorrow.start))
+    assert.equal(filters.last, filters.date)
+  }
+  assert.equal(initialGroupPlan(data).date, date)
+  assert.equal(initialGroupPlan({ ...data, shows: [] }).date, date)
+})
 test('Alternatives change just one limit, preserving cinema and group size', () => {
   const limited = { ...plan, budget: 3999 }
   const { results, alternatives } = groupResults(data, limited)

@@ -367,8 +367,11 @@ export async function copy(path: string, toast: App['toast']) {
   }
 }
 const remembered = new Map<string, unknown>()
-export function useRemember<T>(key: string, initial: T) {
-  const [value, set] = useState<T>(() => (remembered.has(key) ? (remembered.get(key) as T) : initial))
+export function useRemember<T>(key: string, initial: T | (() => T)) {
+  const [value, set] = useState<T>(() => {
+    if (remembered.has(key)) return remembered.get(key) as T
+    return typeof initial === 'function' ? (initial as () => T)() : initial
+  })
   useEffect(() => {
     if (remembered.size >= 80 && !remembered.has(key))
       remembered.delete(remembered.keys().next().value!)
