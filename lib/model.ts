@@ -161,8 +161,8 @@ export function dateLabel(time: number | string, year = false) {
 export function finish(s: Screening) {
   return clock(s.end) + (dateKey(s.end) !== dateKey(s.start) ? ' · ' + dateLabel(s.end) : '')
 }
-export const money = (amount: number) =>
-  'LKR ' + amount.toLocaleString('en-US', { maximumFractionDigits: 2 })
+const amounts = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+export const money = (amount: number) => 'LKR ' + amounts.format(amount)
 export const duration = (n: number) => Math.floor(n / 60) + 'h ' + (n % 60) + 'm'
 export function range(n: number) {
   return Array.from({ length: n }, (_, i) => i)

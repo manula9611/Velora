@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { type Data, dateKey, day, minute, localDate, seatOptions, smartSeat, clock } from '../lib/model'
 import { catalogue, programme, halls, venues } from '../lib/seed'
 import { doubleFeatures, splitCost } from '../lib/outings'
-import { groupResults } from '../lib/planning'
+import { groupResults, valueSeats } from '../lib/planning'
 
 const date = dateKey(Date.now() + day)
 const movies = catalogue(Date.now())
@@ -123,4 +123,19 @@ test('A sold-out first film keeps the paid seats and price in the returning grou
   assert.equal(returning.a.booked?.id, 'paid')
   assert.deepEqual(returning.a.q.seats, booked.seats)
   assert.equal(returning.cost, booked.total + b.q.total)
+})
+
+test('Planner quotes track occupied seats and screening-specific pricing', () => {
+  const hall = halls[1]
+  const show = { ...shows.find((s) => s.hall === hall.id)!, held: [], sold: [] }
+  const find = valueSeats(2, 10000, 0)
+  const initial = find(hall, show)!
+  assert.ok(initial)
+  for (const variant of [
+    { ...show, held: initial.seats },
+    { ...show, sold: initial.seats },
+    { ...show, prices: { ...show.prices, Standard: 100 } },
+    { ...show, id: 'second' },
+  ])
+    assert.deepEqual(find(hall, variant), smartSeat(hall, variant, 2, 10000, 0, 'Value'))
 })

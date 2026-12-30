@@ -1,5 +1,6 @@
 import {
   Data,
+  Hall,
   Screening,
   Filters,
   clock,
@@ -27,7 +28,21 @@ export function nextScreenings(d: Data) {
   return next
 }
 
+// Only reuse an empty room's recommendation within one search. Each occupied
+// screening needs its own seat check even when its layout and prices match.
+export function valueSeats(people: number, budget: number, children: number, accessible = false) {
+  const empty = new Map<string, ReturnType<typeof smartSeat>>()
+  return (hall: Hall, show: Screening) => {
+    const quote = () => smartSeat(hall, show, people, budget, children, 'Value', accessible)
+    if (show.sold.length || show.held.length) return quote()
+    const key = hall.id + ':' + JSON.stringify(show.prices)
+    if (!empty.has(key)) empty.set(key, quote())
+    return empty.get(key) ?? null
+  }
+}
+
 export function groupResults(d: Data, f: Filters) {
+  const findSeats = valueSeats(f.people, Infinity, f.children)
   const venues = f.venues?.length ? f.venues : f.venue ? [f.venue] : []
   const matches = d.shows.flatMap((s) => {
     const date = dateKey(s.start)
@@ -41,7 +56,7 @@ export function groupResults(d: Data, f: Filters) {
       return []
     const { hall, venue, movie } = context(d, s)
     if (!venue.open || (venues.length && !venues.includes(venue.id))) return []
-    const q = smartSeat(hall, s, f.people, Infinity, f.children, 'Value')
+    const q = findSeats(hall, s)
     if (!q) return []
     const start = f.from ? localDate(date, f.from) : 0
     const end = f.until ? localDate(date, f.until) + (f.until < f.from ? day : 0) : Infinity

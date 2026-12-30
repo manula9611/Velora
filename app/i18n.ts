@@ -11,7 +11,10 @@ export function languageCode(language: Language) {
 export const Locale = createContext<Language>('English')
 export function useText() {
   const lang = useContext(Locale)
-  return (s: string) => translate(lang, s)
+  return (s: string, values?: Record<string, string | number>) => {
+    const text = translate(lang, s)
+    return values ? formatMessage(text, values) : text
+  }
 }
 export function formatMessage(template: string, values: Record<string, string | number>) {
   return template.replace(/\{(\w+)\}/g, (key, name) =>
@@ -49,22 +52,25 @@ export function translate(lang: string | undefined, key: string): string {
     if (/^\d+ orders$/.test(trimmed)) return s.replace('orders', lookup('Bookings')!)
     if (trimmed.startsWith('Opens ')) return lookup('Opens') + ' ' + part(trimmed.slice(6))
     if (trimmed.includes(' / ')) return s.split(' / ').map(part).join(' / ')
-    if (/^\d+ (seats left|halls|sales|seats off centre)$/.test(trimmed))
+    if (/^Row [A-P]$/.test(trimmed))
+      return formatMessage(lookup('Row {letter}')!, { letter: trimmed.slice(-1) })
+    if (/^\d+(?:\.5)? (seats left|seats off centre)$/.test(trimmed)) {
+      const count = trimmed.split(' ')[0]
+      return formatMessage(lookup(trimmed.replace(/^\d+(?:\.5)?/, '{count}'))!, { count })
+    }
+    if (/^\d+ (halls|sales)$/.test(trimmed))
       return s.replace(/^(\d+) (.+)$/, (_, v, k) => v + ' ' + lookup(k))
     if (trimmed.includes(' · ')) return s.split(' · ').map(part).join(' · ')
     if (/^\d+[dhm]( |$)/.test(trimmed))
-      return s.replace(
-        /(\d+)([dhm])/g,
-        (_, count, u) =>
-          count +
-          ' ' +
-          ({ d: ['දින', 'நாள்'], h: ['පැය', 'மணி'], m: ['මිනි', 'நிமி'] } as Record<string, string[]>)[u][
-            n
-          ],
-      )
+      return s.replace(/(\d+)([dhm])/g, (_, count, unit) => {
+        const key = unit === 'd' ? '{count}d' : unit === 'h' ? '{count}h' : '{count}m'
+        return formatMessage(lookup(key)!, { count })
+      })
     if (/^([A-Z][a-z]{2},? )?\d+ [A-Z][a-z]{2,3}( \d{4})?$/.test(trimmed))
       return s.replace(/[A-Z][a-z]{2,3}/g, (m) => lookup(m) || m)
-    if (/^Hall \d+$|^LKR [\d,]+/.test(trimmed)) return s.replace(/Hall|LKR/, (v) => lookup(v) || v)
+    if (/^Hall \d+$/.test(trimmed)) return s.replace('Hall', lookup('Hall')!)
+    if (/^LKR [\d,]+/.test(trimmed))
+      return s.replace('LKR', lookup('LKR')!).replace(/ per pair$/, ' ' + lookup('per pair'))
     for (const label of [
       'Choose seats at',
       'Ticket QR for',

@@ -23,6 +23,7 @@ import {
 } from '../lib/model'
 import { groupResults, hallSlot, nextScreenings } from '../lib/planning'
 import { venues, halls, programme, catalogue } from '../lib/seed'
+import { guestSnapshot } from '../lib/guest'
 import { transaction } from '../lib/db'
 import { request, Payload } from '../lib/service'
 
@@ -179,6 +180,13 @@ test('Server session, ownership, booking concurrency and operations', async (t) 
   assert.equal(before.user, null)
   assert.equal(before.orders.length, 0)
   assert.equal((await send<StaffData>('admin/overview', admin)).orders.length, 120)
+  await t.test('Public reads match the signed-out catalogue without disclosing a session', async () => {
+    const signedOut = await getState('not-an-active-session')
+    assert.deepEqual({ ...before, now: 0 }, { ...signedOut, now: 0 })
+    await transaction(async (db, now) => {
+      assert.equal(await guestSnapshot(db, now + day, false), null)
+    })
+  })
   await t.test('Accounts and role checks', async () => {
     assert.equal((await getState(a)).user?.admin, false)
     assert.equal((await getState(admin)).user?.admin, true)
@@ -314,8 +322,17 @@ test('Server session, ownership, booking concurrency and operations', async (t) 
     'Inventory independence, expiry, payment cancellation and ticket invalidation',
     async () => {
       const hold = await send<Hold>('holds', b, other)
-      await transaction(async (db) => {
-        await db('UPDATE holds SET expires=? WHERE id=?', 0, hold.id)
+      await transaction(async (db, now) => {
+        const read = async (when: number) => {
+          const snapshot = await guestSnapshot(db, when, false)
+          assert.ok(snapshot)
+          assert.equal(snapshot.hold, null)
+          assert.ok(!JSON.stringify(snapshot).includes(hold.id))
+          return snapshot.shows.find((s) => s.id === hold.show)!.held
+        }
+        assert.ok((await read(now)).includes(hold.seats[0]))
+        await db('UPDATE holds SET expires=? WHERE id=?', now, hold.id)
+        assert.ok(!(await read(now)).includes(hold.seats[0]))
       })
       await assert.rejects(send('payments', b, { id: hold.id, outcome: 'Success' }), /expired/)
       assert.equal((await getState(b)).hold, null)

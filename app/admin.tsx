@@ -1181,7 +1181,7 @@ function Reports({ data }: { data: StaffData }) {
         'Revenue (LKR)',
         'Checked in',
         'Cancelled',
-      ].map(tr),
+      ].map((heading) => tr(heading)),
       ...orders.map((b) => {
         const s = index.get(b.show)!,
           { movie, venue, hall } = context(d, s)

@@ -21,7 +21,13 @@ fs.mkdirSync(out, { recursive: true })
       const p = await context.newPage()
       p.setDefaultTimeout(12000)
       p.on('pageerror', (e) => errors.push(e.message))
+      let initialReads = 0
+      p.on('request', (request) => {
+        if (request.url() === url + 'api/state') initialReads++
+      })
       await p.goto(url)
+      await p.waitForSelector('.quick-show')
+      assert.equal(initialReads, 1, 'The initial state preload must be reused')
       await p.locator('.language-picker select').selectOption(lang)
       const localized = () => p.waitForSelector('html[lang=' + code + '] .language-picker')
       await localized()
@@ -37,6 +43,19 @@ fs.mkdirSync(out, { recursive: true })
         assert.doesNotMatch(
           texts[route],
           /\b(Simulate payment|Genres|Cinema staff|Sign in|Showtimes|Book tickets|Choose seats|Review booking|Now showing|Bookings|Search movies|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/,
+          code + ' ' + route,
+        )
+        const labels = await p.locator('[aria-label], [title], [placeholder]').evaluateAll((nodes) =>
+          nodes
+            .flatMap((node) =>
+              ['aria-label', 'title', 'placeholder'].map((name) => node.getAttribute(name)),
+            )
+            .filter(Boolean)
+            .join(' '),
+        )
+        assert.doesNotMatch(
+          texts[route] + ' ' + labels,
+          /\{[a-zA-Z]+\}|\b(undefined|per pair|seats left|seats off centre|Choose seats at|Your choice|Seat categories|Previous seat|Next seat|Screen angle|Search movies|Zoom in|Zoom out|Show password|Hide password|Select best seats|Book first film|Book second film|Row [A-P]|minutes between films|guests)\b/,
           code + ' ' + route,
         )
         for (const width of [320, 390, 768, 1440]) {
@@ -92,9 +111,24 @@ fs.mkdirSync(out, { recursive: true })
       await p.locator('.group-matches .primary').first().click()
       await p.waitForSelector('.seat-map')
       await inspect('seats', true)
+      const names = await p
+        .locator('.seat-map .seat')
+        .evaluateAll((seats) => seats.map((b) => b.getAttribute('aria-label')))
+      assert.ok(names.length >= 36)
+      for (const label of names) {
+        assert.match(label, code === 'si' ? /\p{Script=Sinhala}/u : /\p{Script=Tamil}/u)
+        assert.doesNotMatch(
+          label,
+          /\b(Available|Held|Selected|Booked|Companion|Wheelchair|Standard|Couple|LKR)\b/,
+        )
+      }
       await p.locator('.seat-tools button').click()
       await p.waitForSelector('.seat-theatre')
       await inspect('seat-preview', true)
+      assert.match(await p.locator('.seat-caption small').innerText(), /\d+ \/ \d+/)
+      const original = await p.locator('.seat-caption h2').innerText()
+      await p.locator('.seat-navigation button').last().click()
+      assert.notEqual(await p.locator('.seat-caption h2').innerText(), original)
       await p.keyboard.press('Escape')
       await p.locator('.seat-summary .primary').click()
       await p.locator('dialog .demo button').first().click()

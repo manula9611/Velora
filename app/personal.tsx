@@ -523,7 +523,13 @@ export function Information() {
 
   const { path } = useApp()
   const [q, set] = useState('')
-  const items = topics[path].filter((a) => a.map(tr).join(' ').toLowerCase().includes(q.toLowerCase()))
+  const items = topics[path].filter((a) =>
+    a
+      .map((s) => tr(s))
+      .join(' ')
+      .toLowerCase()
+      .includes(q.toLowerCase()),
+  )
   return (
     <Page
       title={path === 'help' ? 'Help & FAQ' : path === 'about' ? 'About VELORA' : 'Privacy & demo'}

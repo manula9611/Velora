@@ -1,5 +1,6 @@
 import { DB, bulk, demo, get, list, matches, password, saveOrders, transaction, update } from './db'
 import { createHash } from 'node:crypto'
+import { guestCatalogue } from './guest'
 import { groupResults } from './planning'
 import { ref, token } from './seed'
 import {
@@ -396,8 +397,14 @@ export function request(
   if (firebaseEnabled && method === 'POST' && (action === 'auth/register' || action === 'auth/login')) {
     return firebaseLogin(action, payload).then((login) => transaction((db, now) => login(db, sid, now)))
   }
+  if (!sid && method === 'GET' && action === 'state') {
+    return guestCatalogue().then(async (snapshot) => ({
+      // The first visit after midnight may need to publish the new day's shows.
+      result: snapshot ?? (await transaction((db, now) => state(db, null, now))),
+    }))
+  }
   return transaction<Reply>(async (db, now) => {
-    const u = await current(db, sid)
+    const u = sid ? await current(db, sid) : null
     if (method === 'GET') {
       if (action === 'state') return { result: await state(db, u, now) }
       if (action.startsWith('groups/')) {

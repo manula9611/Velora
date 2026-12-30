@@ -847,8 +847,7 @@ dialog > div {
   padding: 26px;
 }
 dialog::backdrop {
-  background: #030409bb;
-  backdrop-filter: blur(6px);
+  background: #030409dc;
 }
 body:has(dialog[open]) {
   overflow: hidden;

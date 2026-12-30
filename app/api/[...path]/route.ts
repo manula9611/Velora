@@ -35,6 +35,7 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
       input = JSON.parse(raw)
       check(input && typeof input === 'object' && !Array.isArray(input))
     }
+    const started = performance.now()
     const { result, session, error, code } = await request(
       path,
       req.cookies.get('velora')?.value,
@@ -43,7 +44,12 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
     )
     const res = NextResponse.json(error ? { error } : result, {
       status: code || 200,
-      headers: { 'Cache-Control': 'no-store' },
+      headers: {
+        'Cache-Control': 'no-store',
+        ...(path === 'state'
+          ? { 'Server-Timing': 'state;dur=' + Math.round(performance.now() - started) }
+          : {}),
+      },
     })
     if (session !== undefined)
       res.cookies.set('velora', session, {

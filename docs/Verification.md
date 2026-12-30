@@ -6,7 +6,7 @@ Build the app with `npm run build`. The [test commands](../README.md#development
 
 - `npm test` covers domain rules, service transactions and language catalogue integrity.
 - `npm run test:competition` records expected and observed outcomes, browser versions, commit and build in `tmp/competition/results.json`. The 80 cases follow the 15 category counts in the project plan. Screen sizes and touch are emulated.
-- `npm run test:languages` checks both translated journeys, profile persistence, downloaded tickets, the offline wallet, cancellation and staff views. Names and editorial additions stay as supplied.
+- `npm run test:languages` checks both translated journeys at four widths, including seat labels, placeholders, preview controls, profile persistence, downloaded tickets, offline passes, cancellations and staff views. It verifies that the browser consumes the initial catalogue preload once. Names and editorial additions stay as supplied.
 - `npm run test:experience` checks missing pages, retry after network loss, shared double features, both themes, seat perspective, cost sharing and repeat admission through a simulated camera.
 - `npm run test:browser` exercises the two-session journey, registration, seat contention, PDF, QR, admission and the staff scheduling workflow.
 

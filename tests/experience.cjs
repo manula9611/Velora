@@ -88,9 +88,22 @@ fs.mkdirSync(dir, { recursive: true })
     await p.locator('.seat-tools button').click()
     const caption = p.locator('.seat-caption h2')
     const original = await caption.textContent()
+    const preview = p.getByRole('img', { name: /Estimated screen position/ })
+    await preview.waitFor()
+    const view = () =>
+      preview.evaluate((canvas) => {
+        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+        let sum = 0
+        for (let i = 0; i < pixels.length; i += 64) sum += pixels[i]
+        return sum
+      })
+    const before = await view()
+    assert.ok(before > 0)
     await p.getByLabel('Next seat', { exact: true }).click()
     assert.notEqual(original, await caption.textContent())
     await checkWidths('perspective')
+    assert.notEqual(await view(), before)
+    assert.match(await preview.getAttribute('aria-label'), new RegExp(await caption.textContent()))
     await p.keyboard.press('Escape')
     await p.locator('.seat-tools select').selectOption('')
     await p.evaluate(() => scrollTo(0, 0))

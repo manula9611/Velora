@@ -1,10 +1,10 @@
 'use client'
 import { formatMessage, useText } from './i18n'
-import { SeatView } from './seat-view'
+import { PreviewButton } from './seat-view'
 import { splitCost } from '../lib/outings'
-import { Eye, Copy } from 'lucide-react'
+import { Copy } from 'lucide-react'
 import { keepPass } from './wallet'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   ArrowRight,
   Check,
@@ -45,7 +45,7 @@ import {
   tiers,
 } from '../lib/model'
 import {
-  wide,
+  previewArt,
   Modal,
   Page,
   useApp,
@@ -121,13 +121,18 @@ export function SeatMap() {
     [list, display] = useState(false),
     [info, hint] = useState(''),
     [compare, setCompare] = useState(false),
-    [preview, show] = useState(false),
     [highlight, light] = useState('')
   const scroller = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = scroller.current
     if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2
   }, [zoom, list])
+  const max = budget === '' ? Infinity : Number(budget)
+  const room = s && context(d, s).hall
+  const options = useMemo(
+    () => (s && room ? seatOptions(room, s, party, max, kids, mode, accessible) : []),
+    [room, s, party, max, kids, mode, accessible],
+  )
   if (!s || s.cancelled || s.start <= d.now)
     return (
       <Page title={tr('Screening unavailable')}>
@@ -145,8 +150,6 @@ export function SeatMap() {
   const { movie, venue, hall } = context(d, s)
   const blocked = ids.some((id) => s.sold.includes(id) || s.held.includes(id))
   const q = quote(hall, s.prices, ids, kids)
-  const max = budget === '' ? Infinity : Number(budget)
-  const options = seatOptions(hall, s, party, max, kids, mode, accessible)
   const suggested = options.at(0)
   const alternative = options.find((q) => !q.seats.some((id) => suggested?.seats.includes(id)))
   const choices = alternative ? [suggested!, alternative] : suggested ? [suggested] : []
@@ -200,17 +203,17 @@ export function SeatMap() {
     const muted =
       !!highlight &&
       (highlight === 'access' ? !['Wheelchair', 'Companion'].includes(kind) : highlight !== kind)
-    const description = [id, kind, state, money(price(kind, s!.prices))].join(' · ')
+    const description = [id, tr(kind), tr(state), tr(money(price(kind, s!.prices)))].join(' · ')
     return (
       <button
         type="button"
         key={id}
         data-seat={id}
-        title={tr(description)}
+        title={description}
         className={
           'seat ' + state + ' ' + kind + (muted && !selected && !sold && !held ? ' outside-tier' : '')
         }
-        aria-label={tr(description)}
+        aria-label={description}
         aria-pressed={selected}
         disabled={sold || held}
         onClick={() => choose(id)}
@@ -247,7 +250,7 @@ export function SeatMap() {
         ) : (
           !list && id
         )}
-        {list && <span>{tr(description)}</span>}
+        {list && <span>{description}</span>}
       </button>
     )
   }
@@ -267,9 +270,6 @@ export function SeatMap() {
       }
     >
       <Steps at={0} />
-      {preview && ids.length > 0 && (
-        <SeatView art={wide(movie)} seats={ids} hall={hall} close={() => show(false)} />
-      )}
       {compare && (
         <Modal title={tr('Compare seats')} close={() => setCompare(false)}>
           <small>
@@ -302,8 +302,9 @@ export function SeatMap() {
                   ))}
                 </div>
                 <small>
-                  {tr(tier(hall, option.seats[0]))} {tr('· Row')} {rowOf(option.seats[0]) + 1}{' '}
-                  {tr('of')} {hall.rows} · {tr(offset ? offset + ' seats off centre' : 'Centred')}
+                  {tr(tier(hall, option.seats[0]))} ·{' '}
+                  {tr('Row {row} of {rows}', { row: rowOf(option.seats[0]) + 1, rows: hall.rows })} ·{' '}
+                  {tr(offset ? offset + ' seats off centre' : 'Centred')}
                 </small>
                 <button
                   className="btn"
@@ -328,7 +329,8 @@ export function SeatMap() {
             open={typeof window !== 'undefined' && window.innerWidth > 767}
           >
             <summary>
-              {tr('SmartSeat ·')} {party} {tr('guests')}
+              {tr('SmartSeat ·')}{' '}
+              {tr(party === 1 ? '{count} guest' : '{count} guests', { count: party })}
             </summary>
             <div className="stack compact">
               <div className="between wraprow">
@@ -457,10 +459,7 @@ export function SeatMap() {
                   ['access', tr('Accessible') + ' · ' + tr(money(s.prices.Standard))],
                 ]}
               />
-              <button className="btn" onClick={() => show(true)} disabled={!ids.length}>
-                <Eye size={17} />
-                {tr('View from your seat')}
-              </button>
+              <PreviewButton movie={movie} seats={ids} hall={hall} />
             </div>
             <div className="map-scroll" ref={scroller}>
               <div
@@ -528,7 +527,9 @@ export function SeatMap() {
           <ScreeningInfo show={s.id} />
           <div className="between">
             <h3>
-              {ids.length} {tr(ids.length === 1 ? 'seat' : 'seats')} {tr('selected')}
+              {tr(ids.length === 1 ? '{count} seat selected' : '{count} seats selected', {
+                count: ids.length,
+              })}
             </h3>
             <button
               className="link"
@@ -546,9 +547,7 @@ export function SeatMap() {
               {q && (
                 <div className="breakdown">
                   <Summary q={q} />
-                  <button className="link" onClick={() => show(true)}>
-                    {tr('View estimate')}
-                  </button>
+                  <PreviewButton compact movie={movie} seats={ids} hall={hall} />
                 </div>
               )}
             </>
@@ -859,7 +858,7 @@ function TicketView({ booking: b }: { booking: Booking }) {
       actions={confirmed ? <CheckCircle2 className="gold" size={34} /> : null}
     >
       <div className="panel pass stack">
-        <img src={wide(m)} alt="" className="pass-art" />
+        <img src={previewArt(m)} alt="" className="pass-art" />
         <div className="between">
           <b className="gold">VELORA / CinemaPass</b>
           <span className="tag">{tr(state)}</span>

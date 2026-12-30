@@ -95,7 +95,8 @@ export default function DoubleFeature() {
           <SlidersHorizontal size={17} />
           {tr('Filters')}
           <small>
-            {plan.people} {tr('guests')} · {tr(money(plan.budget))}
+            {tr(plan.people === 1 ? '{count} guest' : '{count} guests', { count: plan.people })} ·{' '}
+            {tr(money(plan.budget))}
           </small>
         </button>
         <div
@@ -203,7 +204,7 @@ export default function DoubleFeature() {
                       {i === 1 && (
                         <div className="interval">
                           <Clock3 size={16} />
-                          {match.gap} {tr('minutes between films')}
+                          {tr('{count} minutes between films', { count: match.gap })}
                         </div>
                       )}
                       <article className="bill-film">
@@ -266,12 +267,11 @@ export default function DoubleFeature() {
               <div className="between wraprow bill-total">
                 <div>
                   <small>
-                    {tr('Both films')} · {plan.people} {tr('guests')}
+                    {tr('Both films')} ·{' '}
+                    {tr(plan.people === 1 ? '{count} guest' : '{count} guests', { count: plan.people })}
                   </small>
                   <h2>{tr(money(match.cost))}</h2>
-                  <small>
-                    {tr(money(plan.budget - match.cost))} {tr('left')}
-                  </small>
+                  <small>{tr('{amount} left', { amount: tr(money(plan.budget - match.cost)) })}</small>
                 </div>
                 <button className="btn primary" onClick={() => copy(sharePath(match.key), toast)}>
                   <Share2 size={18} />

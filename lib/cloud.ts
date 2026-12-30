@@ -33,18 +33,34 @@ async function connect() {
     user: runtime.replace('.gserviceaccount.com', ''),
     database: 'velora',
     max: 2,
-    idleTimeoutMillis: 10000,
+    idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 15000,
   })
   pool.on('error', (e) => console.warn('Idle Cloud SQL connection closed', e.name))
   return pool
 }
 let pending: Promise<Pool> | undefined
-export async function runCloud<T>(work: (db: DB) => Promise<T>) {
-  const pool = await (pending ??= connect().catch((e) => {
+function connectionPool() {
+  return (pending ??= connect().catch((e) => {
     pending = undefined
     throw e
   }))
+}
+
+// A single SELECT gets a consistent snapshot without joining the booking queue.
+export const readCloud: DB = async (sql, ...args) => {
+  const pool = await connectionPool()
+  let i = 0
+  return (
+    await pool.query(
+      sql.replace(/\?/g, () => '$' + ++i),
+      args,
+    )
+  ).rows
+}
+
+export async function runCloud<T>(work: (db: DB) => Promise<T>) {
+  const pool = await connectionPool()
   const c = await pool.connect()
   try {
     await c.query('BEGIN')

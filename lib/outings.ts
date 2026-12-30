@@ -1,4 +1,6 @@
-import { context, Data, dateKey, minute, smartSeat, tier } from './model'
+import { context, Data, dateKey, minute, tier } from './model'
+
+import { valueSeats } from './planning'
 
 export type Outing = {
   date: string
@@ -37,6 +39,7 @@ export function doubleFeatures(d: Data, plan: Outing) {
   )
     return []
   // Quote each screening once, even when it could open several different pairs.
+  const findSeats = valueSeats(people, budget, 0, access)
   const shows = d.shows
     .flatMap((s) => {
       if (s.cancelled || s.start <= d.now || dateKey(s.start) !== date) return []
@@ -51,9 +54,7 @@ export function doubleFeatures(d: Data, plan: Outing) {
           b.seats.length === people &&
           (!access || b.seats.some((id) => tier(ctx.hall, id) === 'Wheelchair')),
       )
-      const q = booked
-        ? { ...booked, score: 100 }
-        : smartSeat(ctx.hall, s, people, budget, 0, 'Value', access)
+      const q = booked ? { ...booked, score: 100 } : findSeats(ctx.hall, s)
       return q ? [{ ...ctx, s, q, booked }] : []
     })
     .sort((a, b) => a.s.start - b.s.start)

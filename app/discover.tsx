@@ -50,6 +50,7 @@ import {
   copy,
   poster,
   wide,
+  previewArt,
   days,
   schedule,
   useRemember,
@@ -216,8 +217,9 @@ export function Home() {
   const rec = [...films].sort((a, b) => rank(d, b).score - rank(d, a).score)
   const collection = [films, future, rec][tab]
   const history = recent.map((r) => d.movies.find((m) => m.id === r)).filter(Boolean) as Movie[]
+  const today = dateKey(d.now)
   const upcoming = schedule(d)
-    .filter((s) => dateKey(s.start) === dateKey(d.now))
+    .filter((s) => dateKey(s.start) === today)
     .slice(0, 4)
   return (
     <>
@@ -577,7 +579,15 @@ function Shows({ shows }: { shows: Screening[] }) {
             <div>
               <b>{tr(money(s.prices.Standard))}</b>
               <small className={left < 10 ? 'gold' : ''}>
-                {tr(left ? left + ' seats left' : s.held.length ? 'Fully held' : 'Sold out')}
+                {tr(
+                  left === 1
+                    ? 'One seat left'
+                    : left
+                      ? left + ' seats left'
+                      : s.held.length
+                        ? 'Fully held'
+                        : 'Sold out',
+                )}
               </small>
             </div>
             {left ? (
@@ -1117,7 +1127,7 @@ export function Together() {
                 className="btn primary"
                 onClick={() => (d.user ? save(true) : login(() => save(true)))}
               >
-                {tr('Poll these')} {results.length} {tr('shows')}
+                {tr('Poll these {count} shows', { count: results.length })}
               </button>
             )}
           </div>
@@ -1126,7 +1136,8 @@ export function Together() {
     >
       {shared ? (
         <p>
-          {f.people} {tr('guests ·')} {tr(money(f.budget))} {tr('budget ·')} {tr(dateLabel(f.date))} –{' '}
+          {tr(f.people === 1 ? '{count} guest' : '{count} guests', { count: f.people })} ·{' '}
+          {tr('{amount} budget', { amount: tr(money(f.budget)) })} · {tr(dateLabel(f.date))} –{' '}
           {tr(dateLabel(f.last))} · {tr(f.from)} – {tr(f.until)} ·{' '}
           {tr(
             chosen.length
@@ -1280,7 +1291,7 @@ export function Together() {
       <div className="cards group-matches">
         {results.map(({ s, movie, venue, hall, q }) => (
           <article className="panel stack" key={s.id}>
-            <img className="match-art" src={wide(movie)} alt="" />
+            <img className="match-art" loading="lazy" decoding="async" src={previewArt(movie)} alt="" />
             <div className="film-summary row">
               <img src={poster(movie)} alt="" />
               <div>
@@ -1297,14 +1308,17 @@ export function Together() {
             <div>
               <h2>{tr(money(q.total))}</h2>
               <small>
-                {tr(money(q.total / f.people))} {tr('each ·')} {tr(money(f.budget - q.total))}{' '}
-                {tr('left')}
+                {tr('{amount} each', { amount: tr(money(q.total / f.people)) })} ·{' '}
+                {tr('{amount} left', { amount: tr(money(f.budget - q.total)) })}
               </small>
             </div>
             {f.until && (
               <small>
-                {(localDate(dateKey(s.start), f.until) + (f.until < f.from ? day : 0) - s.end) / 60000}{' '}
-                {tr('minutes to spare')}
+                {tr('{count} minutes to spare', {
+                  count:
+                    (localDate(dateKey(s.start), f.until) + (f.until < f.from ? day : 0) - s.end) /
+                    60000,
+                })}
               </small>
             )}
             <a

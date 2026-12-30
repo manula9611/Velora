@@ -1,5 +1,6 @@
 'use client'
 import dynamic from 'next/dynamic'
+import { preload } from 'react-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   House,
@@ -567,6 +568,7 @@ export default function Cinema() {
       }
     }
     history.scrollRestoration = 'manual'
+    let plannerRefresh: ReturnType<typeof setTimeout> | undefined
     function navigate() {
       const hash = location.hash.slice(1) || 'home'
       if (last.current) scroll.current[last.current] = window.scrollY
@@ -580,7 +582,10 @@ export default function Cinema() {
         if (changed) document.querySelector('main')?.focus({ preventScroll: true })
         window.scrollTo(0, scroll.current[hash] || 0)
       })
-      update()
+      clearTimeout(plannerRefresh)
+      // Let the planner paint once before recalculating matches from a new snapshot.
+      if (changed && /^(double|together)(\?|$)/.test(hash)) plannerRefresh = setTimeout(update, 300)
+      else void update()
     }
     navigate()
     addEventListener('hashchange', navigate)
@@ -591,6 +596,7 @@ export default function Cinema() {
       if (!document.hidden) update()
     }, 12000)
     return () => {
+      clearTimeout(plannerRefresh)
       removeEventListener('hashchange', navigate)
       removeEventListener('online', update)
       removeEventListener('focus', update)
@@ -605,7 +611,8 @@ export default function Cinema() {
     const timer = setInterval(() => tick(Date.now() + offset.current), 1000)
     return () => clearInterval(timer)
   }, [countdown])
-  if (!d)
+  if (!d) {
+    if (!offline) preload('/api/state', { as: 'fetch', crossOrigin: 'anonymous' })
     return (
       <Locale.Provider value={language}>
         <Opening
@@ -617,6 +624,7 @@ export default function Cinema() {
         />
       </Locale.Provider>
     )
+  }
   const login = (done?: () => void) => sign({ done })
   function save(m: Movie) {
     const remove = d!.user?.watchlist.includes(m.id)

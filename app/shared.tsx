@@ -44,6 +44,13 @@ export const wide = (m: Movie) =>
     : m.art < 4 && !m.posterId
       ? '/art/wide-' + m.art + '.webp'
       : poster(m)
+// Seat previews and programme cards never need the full desktop backdrop.
+export function previewArt(m: Movie) {
+  const src = wide(m)
+  return src.startsWith('/art/wide-')
+    ? getImageProps({ src, width: 320, height: 114, alt: '' }).props.src
+    : src
+}
 // The portrait crop needs fewer pixels. Keep staff uploads on the artwork route.
 export function Backdrop({ src }: { src: string }) {
   const mobile = src.startsWith('/art/wide-')

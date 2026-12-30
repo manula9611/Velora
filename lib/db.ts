@@ -143,8 +143,9 @@ async function seed(db: DB, now: number) {
 async function init(db: DB, now: number) {
   if (!hosted) for (const sql of schema) await db(sql)
   const last = await get<{ date: string }>(db, 'settings', 'programme')
+  if (last?.date === dateKey(now)) return
   if (!last) await seed(db, now)
-  else if (last.date !== dateKey(now)) {
+  else {
     const films = await list<Movie>(db, 'movies')
     const open = (await list<Venue>(db, 'venues')).filter((v) => v.open)
     const rooms = (await list<Hall>(db, 'halls')).filter((h) => open.some((v) => h.venue === v.id))

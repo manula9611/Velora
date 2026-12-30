@@ -233,6 +233,20 @@ main[tabindex]:focus {
     linear-gradient(90deg, #090c14 4%, #090c14b0 42%, #090c1422),
     url('/art/wide-2.webp') 66% 53% / cover;
 }
+@media (max-width: 767px) {
+  .double-banner:before {
+    background: linear-gradient(110deg, #161523, #1c273d 78%, #21334b);
+  }
+  .save,
+  .poster-score,
+  .quick-show,
+  .glass {
+    backdrop-filter: none;
+  }
+  .quick-show {
+    background: #15151bf5;
+  }
+}
 .double-heading {
   display: grid;
   gap: 14px;
@@ -453,7 +467,7 @@ dialog:has(.seat-theatre) {
   background: #090913;
   border: 1px solid var(--line);
 }
-.seat-theatre svg {
+.seat-theatre canvas {
   display: block;
   width: 100%;
   height: auto;
