@@ -9,6 +9,7 @@ Build the app with `npm run build`. The [test commands](../README.md#development
 - `npm run test:languages` checks both translated journeys at four widths, including seat labels, placeholders, preview controls, profile persistence, downloaded tickets, offline passes, cancellations and staff views. It verifies that the browser consumes the initial catalogue preload once. Names and editorial additions stay as supplied.
 - `npm run test:experience` checks missing pages, retry after network loss, mobile shelf loading and scroll restoration, shared double features, both themes, seat perspective, cost sharing and repeat admission through a simulated camera.
 - `npm run test:browser` exercises the two-session journey, registration, seat contention, PDF, QR, admission and the staff scheduling workflow.
+- `npm run test:desktop` opens the installed Chrome and Edge with separate temporary profiles and their native window sizes. It exercises keyboard seat controls, an offline ticket, camera denial and manual check-in across the two browsers.
 
 ## Two programmes
 
@@ -83,6 +84,24 @@ node --max-old-space-size=256 --optimize-for-size scripts/audit.mjs https://velo
 - [Mobile ticket](pass-example.png) and [repeat admission](admission.png)
 
 The screenshots include simulated bookings. They have no real admission value.
+
+## Desktop and phone checks
+
+After `npm run build`, run `npm run test:desktop` on a computer with both Chrome and Edge installed. Keep the two windows open until the test closes them. Chrome selects four seats and reopens the ticket in a fresh tab with browser networking disabled. Edge denies camera permission before opening the scanner, checks focus in the reference field and admits the group once. A second attempt must be rejected. Chrome then removes the used ticket after reconnecting.
+
+Require a successful exit and check `tmp/desktop/results.json` for the current build, browser versions, screen and window dimensions, and completed checks. The network interruption is scoped to Chrome's temporary context. The desktop test uses no phone profile or camera feed. The separate experience suite uses a simulated video stream to check QR decoding and that the stream stops after a scan, manual cancellation or backgrounding.
+
+### Real phones and camera
+
+Use a private HTTPS test deployment with test identities, a disposable database and a second device for staff verification. Keep the local test server bound to loopback. Use simulated checkout only. Record the build, phone model, operating system, browser, time and result for each step. Keep references, QR images and personal details out of shared evidence.
+
+1. On Android Chrome with TalkBack, then iPhone Safari with VoiceOver, check navigation and seat announcements in English, Sinhala and Tamil. A seat should announce its row and number, tier, state and price. Check focus and selected seats after rotating the screen.
+2. Save a test pass, close its tab, disable connectivity and reopen the previously saved wallet URL. Match the reference and QR against the issued ticket. Restore connectivity.
+3. On the staff device, deny camera access. Confirm the error is announced and focus moves to the reference input. Verify the reference without confirming admission.
+4. Allow camera access and start a fresh scan. Check that the previous confirmation is cleared. Switch apps, return and confirm the scanner has stopped. Restart it and scan the ticket displayed by the other device. Confirm once and scan again. Expect “Already used”.
+5. Refresh the customer session. Verify the used pass disappears from the offline wallet. Close the scanner and confirm the phone's camera indicator turns off.
+
+Track any step without physical hardware as pending. An emulated viewport or synthetic stream cannot verify a phone's operating system, hardware camera or screen reader.
 
 ## Manual checks
 

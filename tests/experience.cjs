@@ -211,6 +211,46 @@ fs.mkdirSync(dir, { recursive: true })
     await staff.waitForSelector('.tools .user')
     await staff.goto(url + '#admin/verify')
     await staff.waitForSelector('.admin-content .lucide-camera')
+    const camera = staff.locator('button:has(.lucide-camera)')
+    const reference = staff.getByLabel('Ticket reference', { exact: true })
+    const confirm = staff.getByText('Confirm check-in', { exact: true })
+    await staff.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new DOMException('Permission denied', 'NotAllowedError')
+      }
+    })
+    await camera.click()
+    await staff
+      .getByRole('status')
+      .getByText(/Camera unavailable/)
+      .waitFor()
+    assert.equal(await staff.locator('video').count(), 0)
+    assert.ok(await reference.evaluate((input) => input === document.activeElement))
+    await reference.fill(ref)
+    await reference.press('Enter')
+    await confirm.waitFor()
+    await staff.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const canvas = document.createElement('canvas')
+        window.testStream = canvas.captureStream(1)
+        return window.testStream
+      }
+    })
+    await camera.click()
+    await staff.waitForFunction(() => window.testStream?.active)
+    assert.equal(await confirm.count(), 0)
+    assert.equal(await reference.inputValue(), '')
+    await camera.click()
+    await staff.waitForFunction(() => !window.testStream.active)
+    await camera.click()
+    await staff.waitForFunction(() => window.testStream.active)
+    await staff.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+      delete document.hidden
+    })
+    await staff.waitForFunction(() => !window.testStream.active && !document.querySelector('video'))
+    console.log('Camera denial, reference focus, manual stop and simulated backgrounding passed')
     // Supply the issued QR as video. No physical camera is opened during the test.
     await staff.evaluate((src) => {
       navigator.mediaDevices.getUserMedia = async () => {
@@ -221,6 +261,7 @@ fs.mkdirSync(dir, { recursive: true })
         image.src = src
         await image.decode()
         const stream = canvas.captureStream(8)
+        window.testStream = stream
         const interval = setInterval(() => {
           if (!stream.active) {
             clearInterval(interval)
@@ -233,14 +274,15 @@ fs.mkdirSync(dir, { recursive: true })
         return stream
       }
     }, qr)
-    const camera = staff.locator('button:has(.lucide-camera)')
     await camera.click()
-    await staff.getByText('Confirm check-in', { exact: true }).waitFor()
+    await confirm.waitFor()
+    await staff.waitForFunction(() => !window.testStream.active)
     assert.equal(await staff.locator('.admin-content input').inputValue(), ref)
     await staff.getByText('Confirm check-in', { exact: true }).click()
     await staff.getByText('Accepted', { exact: true }).waitFor()
     await camera.click()
     await staff.getByText('Already used', { exact: true }).waitFor()
+    await staff.waitForFunction(() => !window.testStream.active)
     await staff.screenshot({ path: dir + 'admission.png' })
     await staff.close()
     console.log('Simulated QR camera stream, admission and repeated scan passed')

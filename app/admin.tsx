@@ -907,6 +907,7 @@ function Verification() {
     [error, fail] = useState(''),
     [camera, scan] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
+  const reference = useRef<HTMLInputElement>(null)
   async function verify(id: string, admit = false) {
     result(undefined)
     fail('')
@@ -923,6 +924,7 @@ function Verification() {
       live = true
     async function start() {
       const qr = (await import('jsqr')).default
+      if (!live) return
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: { ideal: 'environment' } },
       })
@@ -959,22 +961,46 @@ function Verification() {
         }
       }, 350)
     }
+    // A phone can be locked or switched to another app while permission is pending.
+    function stop() {
+      live = false
+      clearInterval(timer)
+      stream?.getTracks().forEach((track) => track.stop())
+    }
+    function onVisibilityChange() {
+      if (document.hidden) {
+        stop()
+        scan(false)
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
     start().catch(() => {
       if (live) {
         fail('Camera unavailable. Enter a reference instead.')
         scan(false)
+        reference.current?.focus()
       }
     })
     return () => {
-      live = false
-      clearInterval(timer)
-      stream?.getTracks().forEach((t) => t.stop())
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      stop()
     }
   }, [camera])
   return (
     <div className="panel stack">
       <h2>{tr('Check CinemaPass')}</h2>
-      <button className="btn" onClick={() => scan(!camera)}>
+      <button
+        className="btn"
+        disabled={busy}
+        onClick={() => {
+          if (!camera) {
+            if (res) set('')
+            result(undefined)
+            fail('')
+          }
+          scan(!camera)
+        }}
+      >
         <Camera />
         {tr(camera ? 'Stop camera' : 'Scan QR code')}
       </button>
@@ -989,6 +1015,7 @@ function Verification() {
       >
         <Field label={tr('Ticket reference')}>
           <input
+            ref={reference}
             required
             value={key}
             placeholder={tr('VL-…')}

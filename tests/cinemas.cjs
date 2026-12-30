@@ -3,6 +3,7 @@ const fs = require('node:fs')
 const { chromium } = require('playwright')
 const site = process.env.TEST_URL
 const out = 'tmp/cinemas'
+const localDate = (time) => new Date(time + 330 * 60000).toISOString().slice(0, 10)
 assert.equal(site, 'http://127.0.0.1:3110/')
 assert.equal(process.env.VELORA_FIXTURES, '0')
 fs.mkdirSync(out, { recursive: true })
@@ -38,11 +39,27 @@ fs.mkdirSync(out, { recursive: true })
         (s) => s.start > data.now && data.halls.find((h) => h.id === s.hall).venue === v.id,
       )
       assert.equal(await p.locator('main .panel a.source-link').getAttribute('href'), v.source)
+      const date = p.locator('main input[type=date]')
+      const selected = await date.inputValue()
+      const direct = (v.others || []).filter((o) => localDate(o.start) === selected)
+      if (direct.length) {
+        const links = await p
+          .locator('main .provider-notice a.btn')
+          .evaluateAll((anchors) => anchors.map((a) => a.href))
+        assert.deepEqual(links.sort(), direct.map((o) => o.seller).sort(), v.name)
+      }
       if (expected.length) {
+        // The last show tonight may be sold only by the cinema, with demo seats starting tomorrow.
+        const day = localDate(Math.min(...expected.map((s) => s.start)))
+        if (selected !== day) {
+          assert.ok(direct.length, v.name + ' should show a booking link on its opening date')
+          await date.fill(day)
+          console.log(v.name, 'checked seller links on', selected, 'and demo seats on', day)
+        }
         await p.locator('.offer-actions a.btn').first().waitFor()
         const link = await p.locator('.offer-actions a.btn').first().getAttribute('href')
         assert.ok(
-          expected.some((s) => s.seller === link),
+          expected.some((s) => localDate(s.start) === day && s.seller === link),
           v.name,
         )
       }
@@ -51,9 +68,7 @@ fs.mkdirSync(out, { recursive: true })
     await p.waitForSelector('main[data-view=showtimes]')
     const offer = data.shows.find((s) => s.start > data.now + 600000)
     assert.ok(offer, 'No future offers. Refresh the dated source snapshot.')
-    await p
-      .locator('main input[type=date]')
-      .fill(new Date(offer.start + 330 * 60000).toISOString().slice(0, 10))
+    await p.locator('main input[type=date]').fill(localDate(offer.start))
     const choice = p.locator('a[href="#seats/' + offer.id + '"]')
     await choice.waitFor()
     await capture('schedule')
@@ -85,6 +100,7 @@ fs.mkdirSync(out, { recursive: true })
       ['ta', 'தமிழ்'],
     ]) {
       await p.goto(site + '#showtimes')
+      await p.locator('main input[type=date]').fill(localDate(offer.start))
       await p.locator('.language-picker select').selectOption(label)
       await p.waitForSelector('html[lang=' + code + '] .offer-actions')
       await p.setViewportSize({ width: 320, height: 840 })

@@ -3,8 +3,8 @@ const { spawn } = require('node:child_process')
 const path = require('node:path')
 const dir = path.resolve('tmp', 'browser')
 require('node:fs').mkdirSync(dir, { recursive: true })
-const port =
-  process.argv[2] === 'competition' ? '3114' : process.argv[2] === 'experience' ? '3116' : '3110'
+const ports = { competition: '3114', experience: '3116', desktop: '3119' }
+const port = ports[process.argv[2]] || '3110'
 const env = {
   ...process.env,
   DATABASE_URL: '',
@@ -42,7 +42,7 @@ server.on('exit', (code) => {
     const run = spawn(
       process.execPath,
       [
-        ['competition', 'languages', 'experience', 'cinemas'].includes(process.argv[2])
+        ['competition', 'languages', 'experience', 'cinemas', 'desktop'].includes(process.argv[2])
           ? 'tests/' + process.argv[2] + '.cjs'
           : 'tests/browser.cjs',
       ],

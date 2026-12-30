@@ -73,6 +73,7 @@ The app uses hash navigation, tabs and dialogs to group the 40 planned views.
 | `npm run build` | Production build |
 | `npm run test:cinemas` | Check the published timetable, ten venue pages, seller links and a simulated purchase against the advertised fare. |
 | `npm run test:browser` | After building, launch a disposable production server on port 3110 and exercise two browser sessions. Requires Microsoft Edge. Screenshots and test files go to `tmp/browser`. |
+| `npm run test:desktop` | Check a booking across installed Chrome and Edge in real desktop windows. Requires a graphical session. Uses a disposable local server on port 3119. See [device verification](docs/Verification.md#desktop-and-phone-checks). |
 | `npm run test:languages` | After building, check Sinhala and Tamil on four viewport widths in Edge. Uses port 3110. Run separately from the browser suite. |
 | `npm run test:experience` | After building, use Edge on port 3116 to test missing pages, loading, reconnection, itineraries, seat previews, cost sharing and a simulated camera stream. |
 | `npm run test:competition` | After building, run the 80 competition cases with disposable SQLite databases on port 3114. Requires Edge and the Playwright Chromium and Firefox browsers. |

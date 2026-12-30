@@ -16,6 +16,7 @@
     "test:experience": "node tests/preview.cjs experience",
     "test:cinemas": "node tests/preview.cjs cinemas",
     "test:browser": "node tests/preview.cjs",
+    "test:desktop": "node tests/preview.cjs desktop",
     "format": "prettier --write app lib tests *.json next.config.mjs"
   },
   "engines": {
