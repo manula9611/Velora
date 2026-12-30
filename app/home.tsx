@@ -204,11 +204,17 @@ export function Feature({ movies, opening }: { movies: Movie[]; opening?: ReactN
     </section>
   )
 }
-export function Home() {
+export function Home({ firstVisit }: { firstVisit: boolean }) {
   const tr = useText()
 
   const { d, t } = useApp()
   const [tab, set] = useState(0)
+  // Let the featured show paint before laying out the shelf on small screens.
+  // Returning to the page needs the full list immediately for scroll restoration.
+  const [ready, setReady] = useState(() => !firstVisit || !matchMedia('(max-width: 767px)').matches)
+  useEffect(() => {
+    if (!ready) setReady(true)
+  }, [ready])
   const films = showing(d),
     future = d.movies.filter((m) => m.status === 'soon')
   const rec = tab === 2 ? [...films].sort((a, b) => rank(d, b).score - rank(d, a).score) : []
@@ -233,33 +239,43 @@ export function Home() {
           </div>
           <LinkMore href={['explore', 'soon', 'explore?sort=For+you'][tab]} label={t('View all')} />
         </div>
-        <Movies
-          shelf
-          movies={collection.slice(0, 6)}
-          reason={tab === 2 ? (m) => rank(d, m).reason : undefined}
-        />
-        <a href="#double" className="double-banner">
-          <div className="double-heading">
-            <span className="kicker">{tr('Double feature')}</span>
-            <h2>{tr('Two films, one outing')}</h2>
-            <span className="row">
-              {tr('Build your itinerary')} <ArrowRight size={18} />
-            </span>
-          </div>
-          <div className="double-art" aria-hidden="true">
-            {films.slice(0, 3).map((m) => (
-              <img
-                loading="lazy"
-                decoding="async"
-                fetchPriority="low"
-                key={m.id}
-                alt=""
-                src={thumbnail(m)}
-              />
+        {ready ? (
+          <>
+            <Movies
+              shelf
+              movies={collection.slice(0, 6)}
+              reason={tab === 2 ? (m) => rank(d, m).reason : undefined}
+            />
+            <a href="#double" className="double-banner">
+              <div className="double-heading">
+                <span className="kicker">{tr('Double feature')}</span>
+                <h2>{tr('Two films, one outing')}</h2>
+                <span className="row">
+                  {tr('Build your itinerary')} <ArrowRight size={18} />
+                </span>
+              </div>
+              <div className="double-art" aria-hidden="true">
+                {films.slice(0, 3).map((m) => (
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    fetchPriority="low"
+                    key={m.id}
+                    alt=""
+                    src={thumbnail(m)}
+                  />
+                ))}
+              </div>
+            </a>
+            <MoreFilms films={films} />
+          </>
+        ) : (
+          <div className="posters shelf pending-shelf" aria-hidden="true">
+            {collection.slice(0, 6).map((film) => (
+              <div className="cover" key={film.id} />
             ))}
           </div>
-        </a>
-        <MoreFilms films={films} />
+        )}
       </div>
     </>
   )

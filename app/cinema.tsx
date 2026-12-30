@@ -216,7 +216,7 @@ function MobileDock() {
     </nav>
   )
 }
-function Screen() {
+function Screen({ firstVisit }: { firstVisit: boolean }) {
   const tr = useText()
 
   const { path, d, login } = useApp()
@@ -236,7 +236,7 @@ function Screen() {
     )
   switch (path) {
     case 'home':
-      return <Home />
+      return <Home firstVisit={firstVisit} />
     case 'explore':
     case 'soon':
       return <Explore />
@@ -549,7 +549,7 @@ export default function Cinema() {
         <main data-view={path} key={url} tabIndex={-1} aria-busy={busy}>
           {path === 'home' && <Feature movies={showing(d).slice(0, 4)} key="feature" />}
           <Suspense fallback={<Marquee />}>
-            <Screen />
+            <Screen firstVisit={!displayed.current} />
           </Suspense>
         </main>
         <footer className="wrap between wraprow">

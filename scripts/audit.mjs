@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { createServer } from 'node:net'
+import { freemem } from 'node:os'
 import { chromium } from '@playwright/test'
 
 // Keep the optional audit tools outside the dependencies shipped to Vercel.
@@ -45,6 +46,29 @@ function mainThreadTasks(events) {
     .map(({ name, ts, dur, tdur }) => ({ name, ts, dur, tdur }))
 }
 const wait = (n) => new Promise((resolve) => setTimeout(resolve, n))
+// A slow run can coincide with paging. Keep the samples with the result
+// so timing outliers can be investigated without filtering any scores.
+async function audit(port) {
+  let available = freemem()
+  let resident = process.memoryUsage.rss()
+  const sample = () => {
+    available = Math.min(available, freemem())
+    resident = Math.max(resident, process.memoryUsage.rss())
+  }
+  const timer = setInterval(sample, 1000)
+  try {
+    const { lhr, artifacts } = await lighthouse(url, { port, logLevel: 'error' })
+    sample()
+    return {
+      lhr,
+      tasks: mainThreadTasks(artifacts.Trace.traceEvents),
+      minFreeMiB: Math.round(available / 1048576),
+      runnerMiB: Math.round(resident / 1048576),
+    }
+  } finally {
+    clearInterval(timer)
+  }
+}
 const results = []
 for (const { name, path } of executables) {
   const socket = createServer()
@@ -61,10 +85,9 @@ for (const { name, path } of executables) {
     // Let the empty profile finish initialising without visiting the site.
     await wait(6500)
     for (let n = 1; n <= Number(runs); n++) {
-      const { lhr, artifacts } = await lighthouse(url, { port, logLevel: 'error' })
+      const { lhr, tasks, minFreeMiB, runnerMiB } = await audit(port)
       const id = name + '-' + n
       save(id, lhr)
-      const tasks = mainThreadTasks(artifacts.Trace.traceEvents)
       save(id + '-tasks', tasks)
       if (
         lhr.runtimeError ||
@@ -74,6 +97,9 @@ for (const { name, path } of executables) {
         throw Error('Invalid navigation in ' + id)
       const metric = (key) => Math.round(lhr.audits[key].numericValue)
       const score = (key) => Math.round(100 * lhr.categories[key].score)
+      const longest = tasks
+        .filter((task) => task.name === 'RunTask')
+        .reduce((a, b) => (b.dur > a.dur ? b : a), { dur: 0 })
       const row = {
         id,
         browser: version,
@@ -87,7 +113,10 @@ for (const { name, path } of executables) {
         cls: lhr.audits['cumulative-layout-shift'].numericValue,
         bytes: metric('total-byte-weight'),
         benchmark: lhr.environment.benchmarkIndex,
-        maxTaskMs: Math.max(0, ...tasks.filter((t) => t.name === 'RunTask').map((t) => t.dur)) / 1000,
+        maxTaskMs: longest.dur / 1000,
+        maxTaskCpuMs: longest.tdur == null ? null : longest.tdur / 1000,
+        minFreeMiB,
+        runnerMiB,
       }
       results.push(row)
       save('summary', results)
