@@ -8,6 +8,7 @@ import postgres from 'postgres'
 
 const host = '127.0.0.1'
 const directory = resolve('tmp/recovery')
+const recoveryCheck = readFileSync(resolve('tests/cloud-recovery.sql'), 'utf8')
 const executable = (name: string) =>
   process.env.VELORA_PG_BIN ? resolve(process.env.VELORA_PG_BIN, name) : name
 
@@ -46,20 +47,26 @@ async function snapshot(sql: postgres.Sql) {
     assert(constraints.every((c) => c.convalidated))
     assert.equal(constraints.filter((c) => c.contype === 'f').length, 7)
     assert(indexes.some((i) => i.indexdef.includes('inventory_claim')))
-    // Compare in both directions. Cancelled bookings must no longer claim seats.
-    const [result] = await tx`
-      WITH expected AS (
-        SELECT screening,jsonb_array_elements_text(body::jsonb->'seats'),id,'sold'
-        FROM bookings WHERE (body::jsonb->>'cancelled')::bigint=0
-        UNION ALL
-        SELECT screening,jsonb_array_elements_text(body::jsonb->'seats'),id,'held' FROM holds
-      ), delta AS (
-        (SELECT * FROM expected EXCEPT ALL SELECT * FROM inventory)
-        UNION ALL
-        (SELECT * FROM inventory EXCEPT ALL SELECT * FROM expected)
-      ) SELECT count(*)::int AS discrepancies FROM delta`
-    assert.equal(result.discrepancies, 0, 'Seat claims disagree with bookings and holds')
+    // Exercise the same aggregate query used on isolated Cloud SQL restores.
+    const [summary] = await tx.unsafe(recoveryCheck)
+    assert.deepEqual(
+      { ...summary },
+      {
+        read_only: true,
+        tables: 15,
+        columns: 50,
+        valid_indexes: 17,
+        primary_keys: 13,
+        unique_keys: 3,
+        foreign_keys: 7,
+        inventory_mismatches: 0,
+        missing_payments: 0,
+        duplicate_payments: 0,
+        counts,
+      },
+    )
     return {
+      summary: { ...summary },
       counts,
       hashes,
       columns: [...columns],
@@ -200,6 +207,7 @@ async function rehearse() {
         archiveBytes: backup.length,
         archiveSha256: createHash('sha256').update(backup).digest('hex'),
         counts: before.counts,
+        restoredChecks: copy.summary,
         columns: before.columns.length,
         indexes: before.indexes.length,
         constraints: before.constraints.length,

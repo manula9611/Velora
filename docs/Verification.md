@@ -53,7 +53,7 @@ The test creates a password-protected cluster listening on an available loopback
 
 Require a successful command exit and a fresh `status` of `passed` in `tmp/recovery/results.json`. It records counts and timings without customer details or session identifiers. The test stops the temporary cluster and removes its data and backup. The restore duration measures only the `pg_restore` command for the local fixture.
 
-This exercise covers a logical restore into a separate database in the same temporary cluster. Cloud SQL backup availability, point-in-time recovery, cross-instance access, Firebase identities and production recovery times need a separate managed-environment exercise.
+This exercise covers a logical restore into a separate database in the same temporary cluster. It runs the same [read-only integrity query](../tests/cloud-recovery.sql) as the [managed Cloud SQL procedure](CloudRecovery.md). Cloud SQL backup availability, point-in-time recovery, cross-instance access, Firebase identities and production recovery times require independent verification.
 
 ## Mobile performance
 
