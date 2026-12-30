@@ -52,7 +52,7 @@ fs.mkdirSync(dir, { recursive: true })
     await p.goto(url, { waitUntil: 'domcontentloaded' })
     await p.locator('.loader').waitFor()
     await shot('loading')
-    const backdrop = await p.locator('.hero-img').elementHandle()
+    const openingImage = await p.locator('.hero-img').elementHandle()
     release()
     await p.locator('.signal').waitFor()
     await shot('offline')
@@ -60,7 +60,7 @@ fs.mkdirSync(dir, { recursive: true })
     await p.locator('.signal button').click()
     await p.locator('.quick-show').waitFor()
     assert.ok(
-      await backdrop.evaluate((image) => image === document.querySelector('.hero-img')),
+      await openingImage.evaluate((image) => image === document.querySelector('.hero-img')),
       'Keep the opening image mounted when availability arrives',
     )
     await checkWidths('home')
