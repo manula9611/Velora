@@ -29,6 +29,10 @@ async function buildClient() {
   const entry = Object.keys(outputs).find((path) => outputs[path].entryPoint === 'app/client.tsx')
   if (!entry || !outputs[entry].cssBundle) throw Error('Missing cinema entry or stylesheet')
   const url = (path: string) => path.slice('public'.length)
+  // Start the fonts with the catalogue to avoid resizing the first screen when they arrive.
+  const fonts = Object.keys(outputs).filter((path) =>
+    /(inter|space-grotesk|barlow-condensed)-latin-(wght|700)-normal-[\w-]+\.woff2$/.test(path),
+  )
   const modules = new Set<string>()
   function dependencies(path: string) {
     for (const ref of outputs[path].imports) {
@@ -51,6 +55,7 @@ async function buildClient() {
 <script>${themeScript}</script>
 ${[...modules].map((path) => '<link rel="modulepreload" href="' + url(path) + '">').join('\n')}
 <script type="module" src="${url(entry)}"></script>
+${fonts.map((path) => '<link rel="preload" as="font" fetchpriority="low" type="font/woff2" crossorigin href="' + url(path) + '">').join('\n')}
 </head><body><div id="cinema">${markup}</div></body></html>`
   await writeFile('public/cinema.html', html)
 }

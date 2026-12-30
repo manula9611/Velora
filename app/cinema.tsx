@@ -591,9 +591,11 @@ export default function Cinema() {
   const displayed = useRef('')
   useLayoutEffect(() => {
     if (!d || displayed.current === url) return
-    if (displayed.current) document.querySelector('main')?.focus({ preventScroll: true })
+    if (displayed.current) {
+      document.querySelector('main')?.focus({ preventScroll: true })
+      window.scrollTo(0, scroll.current[url] || 0)
+    }
     displayed.current = url
-    window.scrollTo(0, scroll.current[url] || 0)
   }, [url, !!d])
   useEffect(() => {
     let updating = false
