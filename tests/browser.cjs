@@ -143,6 +143,12 @@ fs.mkdirSync(out, { recursive: true })
     await snap(p, 'history')
     await route(p, 'together')
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    // Late in the day there can be just one affordable screening left tonight.
+    await p.getByLabel('From date').fill(nextDate)
+    await p
+      .getByLabel('To date')
+      .fill(new Date(Date.parse(nextDate) + 86400000).toISOString().slice(0, 10))
+    await p.locator('.group-matches article').nth(1).waitFor()
     await p.getByRole('button', { name: /Poll these/ }).click()
     await link(p, 'Open poll').click()
     await button(p, 'Vote').first().click()
