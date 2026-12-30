@@ -90,6 +90,10 @@ fs.mkdirSync(dir, { recursive: true })
     const original = await caption.textContent()
     const preview = p.getByRole('img', { name: /Estimated screen position/ })
     await preview.waitFor()
+    const backdrop = await p
+      .locator('dialog[open]')
+      .evaluate((dialog) => getComputedStyle(dialog, '::backdrop').backgroundColor)
+    assert.match(backdrop, /^rgb\(/, 'The preview backdrop must be opaque')
     const view = () =>
       preview.evaluate((canvas) => {
         const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
