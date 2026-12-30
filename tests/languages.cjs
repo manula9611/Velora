@@ -22,15 +22,19 @@ fs.mkdirSync(out, { recursive: true })
       p.setDefaultTimeout(12000)
       p.on('pageerror', (e) => errors.push(e.message))
       let initialReads = 0
+      let translations = 0
       p.on('request', (request) => {
         if (request.url() === url + 'api/state') initialReads++
+        if (request.url().includes('/cinema/messages-')) translations++
       })
       await p.goto(url)
       await p.waitForSelector('.quick-show')
       assert.equal(initialReads, 1, 'The initial state preload must be reused')
+      assert.equal(translations, 0, 'The English home page should skip the translation bundle')
       await p.locator('.language-picker select').selectOption(lang)
       const localized = () => p.waitForSelector('html[lang=' + code + '] .language-picker')
       await localized()
+      assert.equal(translations, 1, 'Selecting a translated language should fetch its copy once')
       await p.reload()
       await localized()
       await p.locator('.quick-show').waitFor()

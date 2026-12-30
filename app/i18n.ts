@@ -1,5 +1,4 @@
 import { createContext, useContext } from 'react'
-import messages from './messages.json'
 export const languages = ['English', 'සිංහල', 'தமிழ்'] as const
 export type Language = (typeof languages)[number]
 export function languageName(value?: string | null): Language {
@@ -21,12 +20,15 @@ export function formatMessage(template: string, values: Record<string, string | 
     Object.hasOwn(values, name) ? String(values[name]) : key,
   )
 }
-const dictionary: Record<string, string[]> = messages
+let dictionary: Record<string, string[]> | undefined
+export async function loadMessages() {
+  if (!dictionary) dictionary = (await import('./messages.json')).default
+}
 function exact(s: string, index: number): string | undefined {
-  return Object.hasOwn(dictionary, s) ? dictionary[s][index] : undefined
+  return dictionary && Object.hasOwn(dictionary, s) ? dictionary[s][index] : undefined
 }
 export function translate(lang: string | undefined, key: string): string {
-  if (!key || !lang || lang === 'English' || typeof key !== 'string') return key
+  if (!dictionary || !key || !lang || lang === 'English' || typeof key !== 'string') return key
   const n = lang === 'සිංහල' ? 0 : 1
   const lookup = (s: string) => exact(s, n)
   const full = lookup(key)

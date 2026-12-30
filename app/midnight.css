@@ -909,3 +909,13 @@ dialog > div > .between:first-child {
     display: none;
   }
 }
+
+.opening,
+.opening .bar,
+.opening .brand,
+.opening .loader-opening {
+  font-family: system-ui, sans-serif;
+}
+.more-films {
+  min-height: 900px;
+}

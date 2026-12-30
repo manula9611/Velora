@@ -42,7 +42,12 @@ fs.mkdirSync(out, { recursive: true })
     const p = await open(1440, 970),
       mobile = await open(390, 844)
     await mobile.locator('.hero-img').evaluate((img) => img.decode())
-    assert.match(await mobile.locator('.hero-img').evaluate((img) => img.currentSrc), /[_]next[/]image/)
+    const art = await mobile
+      .locator('.hero-img')
+      .evaluate((img) => ({ src: img.currentSrc, width: img.naturalWidth }))
+    assert.match(art.src, /\/responsive\/wide-0\.avif$/)
+    assert.ok(art.width > 0 && art.width <= 640)
+    assert.ok((await mobile.request.get(art.src)).headers()['content-type'].includes('image/avif'))
     await button(p, 'Next featured movie').click()
     assert.equal(await p.locator('.hero h1').innerText(), 'DRIFT')
     await button(p, 'Toggle theme').click()

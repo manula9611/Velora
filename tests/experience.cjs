@@ -16,6 +16,13 @@ fs.mkdirSync(dir, { recursive: true })
     const p = await context.newPage()
     p.setDefaultTimeout(14000)
     p.on('pageerror', (e) => errors.push(e.message))
+    p.on('response', (r) => {
+      if (
+        ['font', 'image', 'script', 'stylesheet'].includes(r.request().resourceType()) &&
+        r.status() >= 400
+      )
+        errors.push([r.status(), r.url()])
+    })
     const shot = async (name) => {
       await p.evaluate(() => document.fonts.ready)
       await p.waitForTimeout(350)
@@ -45,13 +52,22 @@ fs.mkdirSync(dir, { recursive: true })
     await p.goto(url, { waitUntil: 'domcontentloaded' })
     await p.locator('.loader').waitFor()
     await shot('loading')
+    const backdrop = await p.locator('.hero-img').elementHandle()
     release()
     await p.locator('.signal').waitFor()
     await shot('offline')
     await p.unroute('**/api/state')
     await p.locator('.signal button').click()
     await p.locator('.quick-show').waitFor()
+    assert.ok(
+      await backdrop.evaluate((image) => image === document.querySelector('.hero-img')),
+      'Keep the opening image mounted when availability arrives',
+    )
     await checkWidths('home')
+    await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+    await p.getByRole('heading', { name: 'Popular now' }).waitFor()
+    await p.getByRole('heading', { name: 'Recently added' }).waitFor()
+    await p.evaluate(() => window.scrollTo(0, 0))
     for (const hash of ['unknown', 'film/missing', 'cinemas/gone', 'showtimes/missing']) {
       await p.goto(url + '#' + hash)
       await p.waitForSelector('main[data-view="' + hash.split('/')[0] + '"] .recovery')

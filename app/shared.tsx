@@ -1,6 +1,5 @@
 'use client'
 import { useText, translate } from './i18n'
-import { getImageProps } from 'next/image'
 import { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
 import { Star, Bookmark, BookmarkCheck, X, ArrowRight, Clapperboard, Clock3 } from 'lucide-react'
 import { nextScreenings } from '../lib/planning'
@@ -38,6 +37,7 @@ export function go(path: string) {
 }
 export const poster = (m: Movie) =>
   m.posterId ? '/api/artwork/' + m.posterId : '/art/film-' + m.art + '.webp'
+export const thumbnail = (m: Movie) => (m.posterId ? poster(m) : '/responsive/film-' + m.art + '.webp')
 export const wide = (m: Movie) =>
   m.backdropId
     ? '/api/artwork/' + m.backdropId
@@ -47,18 +47,16 @@ export const wide = (m: Movie) =>
 // Seat previews and programme cards never need the full desktop backdrop.
 export function previewArt(m: Movie) {
   const src = wide(m)
-  return src.startsWith('/art/wide-')
-    ? getImageProps({ src, width: 320, height: 114, alt: '' }).props.src
-    : src
+  return src.startsWith('/art/wide-') ? src.replace('/art/wide-', '/responsive/preview-') : src
 }
 // The portrait crop needs fewer pixels. Keep staff uploads on the artwork route.
 export function Backdrop({ src }: { src: string }) {
   const mobile = src.startsWith('/art/wide-')
-    ? getImageProps({ src, width: 2098, height: 749, sizes: '570px', alt: '' }).props
+    ? src.replace('/art/', '/responsive/').replace('.webp', '.avif')
     : undefined
   return (
     <picture>
-      {mobile && <source media="(max-width: 767px)" sizes={mobile.sizes} srcSet={mobile.srcSet} />}
+      {mobile && <source media="(max-width: 767px)" type="image/avif" srcSet={mobile} />}
       <img className="hero-img" fetchPriority="high" alt="" src={src} />
     </picture>
   )
@@ -102,8 +100,8 @@ export type App = {
   t: (k: string) => string
   save: (m: Movie) => void
 }
-export const AppContext = createContext<App>(null!)
-export const useApp = () => useContext(AppContext)
+export const AppContext = createContext<App | null>(null)
+export const useApp = () => useContext(AppContext)!
 export function Modal({
   title,
   close,
@@ -200,7 +198,10 @@ export function Poster({ m, reason, next }: { m: Movie; reason?: string; next?: 
     <article className="poster">
       <a href={'#film/' + m.id}>
         <div className="cover">
-          <img loading="lazy" alt="" src={poster(m)} />
+          <picture>
+            {!m.posterId && <source media="(max-width: 767px)" srcSet={thumbnail(m)} />}
+            <img loading="lazy" decoding="async" fetchPriority="low" alt="" src={poster(m)} />
+          </picture>
           {m.score > 0 && (
             <span className="poster-score">
               <Star fill="currentColor" size={12} /> <b>{tr(m.score.toFixed(1))}</b>

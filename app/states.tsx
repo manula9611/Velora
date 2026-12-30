@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { ArrowRight, RefreshCw, Ticket } from 'lucide-react'
-import { languageCode, languageName, translate, useText } from './i18n'
+import { loadMessages, languageCode, languageName, translate, useText } from './i18n'
 import { Brand, Backdrop } from './shared'
 
 export function Marquee({ opening = false }: { opening?: boolean }) {
@@ -24,8 +24,34 @@ export function Marquee({ opening = false }: { opening?: boolean }) {
   )
 }
 
-export function Opening({ offline = false, retry }: { offline?: boolean; retry?: () => void }) {
+export function OpeningMessage({ offline = false, retry }: { offline?: boolean; retry?: () => void }) {
   const tr = useText()
+  return (
+    <>
+      {' '}
+      {offline ? (
+        <div className="stack signal" role="alert">
+          <h1>{tr('Connection lost')}</h1>
+          <p>{tr('Reconnect to see the latest seats. Saved passes still work on this device.')}</p>
+          <div className="row wraprow">
+            <button className="btn primary" onClick={retry}>
+              <RefreshCw size={17} />
+              {tr('Retry')}
+            </button>
+            <a className="btn glass" href="/wallet/pass.html">
+              <Ticket />
+              {tr('Offline wallet')}
+            </a>
+          </div>
+        </div>
+      ) : (
+        <Marquee opening />
+      )}
+    </>
+  )
+}
+
+export function Opening({ offline = false, retry }: { offline?: boolean; retry?: () => void }) {
   return (
     <main className="opening" aria-busy={!offline}>
       <div className="wrap bar">
@@ -34,24 +60,7 @@ export function Opening({ offline = false, retry }: { offline?: boolean; retry?:
       <section className="hero">
         <Backdrop src="/art/wide-0.webp" />
         <div className="wrap hero-content">
-          {offline ? (
-            <div className="stack signal" role="alert">
-              <h1>{tr('Connection lost')}</h1>
-              <p>{tr('Reconnect to see the latest seats. Saved passes still work on this device.')}</p>
-              <div className="row wraprow">
-                <button className="btn primary" onClick={retry}>
-                  <RefreshCw size={17} />
-                  {tr('Retry')}
-                </button>
-                <a className="btn glass" href="/wallet/pass.html">
-                  <Ticket />
-                  {tr('Offline wallet')}
-                </a>
-              </div>
-            </div>
-          ) : (
-            <Marquee opening />
-          )}
+          <OpeningMessage offline={offline} retry={retry} />
         </div>
       </section>
       {!offline && (
@@ -71,8 +80,17 @@ export function Recovery({ retry, standalone = false }: { retry?: () => void; st
   useEffect(() => {
     if (!standalone) return
     const lang = languageName(localStorage.getItem('velora-language'))
-    document.documentElement.lang = languageCode(lang)
-    setLanguage(lang)
+    let active = true
+    async function localize() {
+      if (lang !== 'English') await loadMessages()
+      if (!active) return
+      document.documentElement.lang = languageCode(lang)
+      setLanguage(lang)
+    }
+    void localize().catch(() => {})
+    return () => {
+      active = false
+    }
   }, [standalone])
   const t = standalone ? (s: string) => translate(language, s) : tr
   const from = standalone ? '/' : ''

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
-import test from 'node:test'
-import { translate, languageName, languageCode, formatMessage } from '../app/i18n'
+import test, { before } from 'node:test'
+import { loadMessages, translate, languageName, languageCode, formatMessage } from '../app/i18n'
 import messages from '../app/messages.json'
 import { catalogue } from '../lib/seed'
 import { dateLabel } from '../lib/model'
+
+before(loadMessages)
 
 test('Every translation preserves the placeholders and uses the intended script', () => {
   const variables = (s: string) => s.match(/\{\w+\}/g)?.sort() ?? []

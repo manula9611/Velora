@@ -2,7 +2,9 @@
 
 ## Request path
 
-The browser loads one Next.js application. `app/page.tsx` owns navigation, the session-aware state, theme and sign-in return. The discovery, personal, booking and admin modules render the feature areas. The browser sends JSON to `app/api/[...path]/route.ts`. The server dispatches to `lib/service.ts` and runs staff operations in `lib/staff.ts`. `lib/model.ts` contains the shared price, inventory, screening and recommendation rules. The seed catalogue and rolling programme live in `lib/seed.ts`.
+Next.js serves the cinema and its API. `app/cinema.tsx` owns navigation, the session-aware state, theme and sign-in return. The discovery, personal, booking and admin modules render the feature areas. The browser sends JSON to `app/api/[...path]/route.ts`. The server dispatches to `lib/service.ts` and runs staff operations in `lib/staff.ts`. `lib/model.ts` contains the shared price, inventory, screening and recommendation rules. The seed catalogue and rolling programme live in `lib/seed.ts`.
+
+The home page, seat map and account share one URL with hash navigation. During development, the Next.js page renders the React tree with Fast Refresh. The production build runs `scripts/build-client.tsx` to render the same opening view to HTML, inline the stylesheet and bundle the browser code with esbuild. A Next.js rewrite serves that file at the root. The HTML contains no customer or inventory data. The browser requests current availability from the API during startup. Only hashed files under `/cinema` receive year-long immutable caching. The language catalogue and individual screens load when needed. The image build creates smaller versions of the supplied artwork for phones and seat previews.
 
 ```mermaid
 sequenceDiagram

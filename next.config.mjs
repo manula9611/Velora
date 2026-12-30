@@ -8,8 +8,25 @@ export default {
   ],
   poweredByHeader: false,
   experimental: { cpus: 2 },
+  async rewrites() {
+    // In development the same React tree runs under Next's fast refresh.
+    return {
+      beforeFiles:
+        process.env.NODE_ENV === 'production' ? [{ source: '/', destination: '/cinema.html' }] : [],
+    }
+  },
   async headers() {
     return [
+      {
+        source: '/cinema/:asset*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
+        source: '/responsive/:asset*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      },
       {
         source: '/wallet/sw.js',
         headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],

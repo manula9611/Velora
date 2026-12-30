@@ -15,6 +15,5 @@ firebase.json
 dataconnect
 AGENTS.md
 README.md
-scripts
 .prettierrc
 next-env.d.ts

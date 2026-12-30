@@ -16,3 +16,6 @@ firebase-debug*.log
 *.zip
 *.pdf
 *.log
+/public/responsive/
+/public/cinema/
+/public/cinema.html
