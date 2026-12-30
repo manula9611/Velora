@@ -96,7 +96,9 @@ function NextShow({ movie }: { movie: Movie }) {
       </div>
       <div className="between">
         <span>
-          {s.seller ? tr('From') : t('Standard')} · {tr(money(s.prices.Standard))}
+          {s.seller
+            ? tr('From {amount}', { amount: tr(money(s.prices.Standard)) })
+            : t('Standard') + ' · ' + tr(money(s.prices.Standard))}
         </span>
         <b>{s.seller ? tr('View seats') : t('Choose seats')}</b>
       </div>

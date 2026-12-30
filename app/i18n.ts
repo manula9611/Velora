@@ -39,16 +39,26 @@ export function translate(lang: string | undefined, key: string): string {
     const found = lookup(trimmed)
     if (found) return s.replace(trimmed, found)
     if (trimmed.startsWith('Unverified. ')) return lookup('Unverified.') + ' ' + part(trimmed.slice(12))
-    if (trimmed.startsWith('Choose seats at '))
-      return lookup('Choose seats at') + ' ' + part(trimmed.slice(16))
-    if (trimmed.startsWith('Resolve '))
-      return (
-        lookup('Resolve') +
-        ' ' +
-        trimmed.split(' ')[1] +
-        ' ' +
-        part(trimmed.split(' ').slice(2).join(' '))
-      )
+    // Match the entire server message before splitting it. A film name can
+    // itself contain "and", "at" or the separator used for screening details.
+    const conflict = /^Conflicts with (.+)\. Hall clears (.+) at (\d{2}:\d{2})\.$/.exec(trimmed)
+    if (conflict)
+      return formatMessage(lookup('Conflicts with {film}. Hall clears {date} at {time}.')!, {
+        film: conflict[1],
+        date: part(conflict[2]),
+        time: conflict[3],
+      })
+    const range = /^Expected a whole number between (-?\d+) and (-?\d+)\.$/.exec(trimmed)
+    if (range)
+      return formatMessage(lookup('Expected a whole number between {min} and {max}.')!, {
+        min: range[1],
+        max: range[2],
+      })
+    const pending = /^Resolve (\d+) (.+)$/.exec(trimmed)
+    if (pending) {
+      const template = lookup('Resolve {count} ' + pending[2])
+      if (template) return formatMessage(template, { count: pending[1] })
+    }
     if (trimmed.includes(' → ')) return s.split(' → ').map(part).join(' → ')
     if (trimmed.endsWith(' cancelled')) return s.replace(/ cancelled$/, ' ' + lookup('Cancelled'))
     if (/^\d+ orders$/.test(trimmed)) return s.replace('orders', lookup('Bookings')!)
@@ -74,7 +84,6 @@ export function translate(lang: string | undefined, key: string): string {
     if (/^LKR [\d,]+/.test(trimmed))
       return s.replace('LKR', lookup('LKR')!).replace(/ per pair$/, ' ' + lookup('per pair'))
     for (const label of [
-      'Choose seats at',
       'Ticket QR for',
       'Remove',
       'Save',
@@ -82,9 +91,6 @@ export function translate(lang: string | undefined, key: string): string {
       'Artwork',
       'Archive',
       'Cancel',
-      'Expected a whole number between',
-      'Conflicts with',
-      'Resolve',
       'Admitted',
       'Removed',
       'End sessions',
@@ -97,23 +103,9 @@ export function translate(lang: string | undefined, key: string): string {
       'Restored',
       'Ended sessions',
     ]) {
-      if (trimmed.startsWith(label + ' '))
-        return s
-          .replace(label, lookup(label) || label)
-          .replace(' and ', ' ' + lookup('and') + ' ')
-          .replace(
-            /\. Hall clears (.+) at /,
-            (_, date) => lookup('. Hall clears') + ' ' + part(date) + ' ' + lookup('at') + ' ',
-          )
-          .replace(' at ', ' ' + lookup('at') + ' ')
+      if (trimmed.startsWith(label + ' ')) return s.replace(label, lookup(label) || label)
     }
-    for (const label of [
-      'is now showing.',
-      '? This releases the seats.',
-      ' filter.',
-      'active screenings before closing.',
-      'scheduled shows before changing the title, runtime or publication.',
-    ]) {
+    for (const label of ['is now showing.', '? This releases the seats.', ' filter.']) {
       if (trimmed.endsWith(label)) return s.replace(label, lookup(label) || label)
     }
     return s

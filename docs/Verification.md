@@ -46,6 +46,8 @@ node scripts/audit.mjs https://velora-pulz27.vercel.app/ tmp/audit-01 10
 
 Each browser starts with a fresh temporary profile. Lighthouse uses its standard mobile settings and storage reset. The run includes the first navigation and records every report, in order, plus a summary of versions, scores, blocking time, layout shift and transfer size. Use an unused output folder for each batch. Any score below 96 fails the performance target. Keep runs with slow hardware benchmarks when assessing variation.
 
+Each audit also saves a compact `-tasks.json` file. It lists main-thread events lasting at least 0.5 ms. Timestamps and durations are in microseconds. Compare `dur` (elapsed time) with `tdur` (CPU time when available). Nested events overlap, so avoid summing them. These raw measurements are separate from Lighthouse's simulated total blocking time.
+
 ## Visual evidence
 
 - [Homepage](home.png) and [mobile discovery](mobile.png)

@@ -189,7 +189,17 @@ export function Empty({ children, action }: { children: ReactNode; action?: Reac
     </div>
   )
 }
-export function Poster({ m, reason, next }: { m: Movie; reason?: string; next?: Screening }) {
+function Poster({
+  m,
+  reason,
+  next,
+  artwork,
+}: {
+  m: Movie
+  reason?: string
+  next?: Screening
+  artwork: boolean
+}) {
   const tr = useText()
 
   const { d, save } = useApp()
@@ -198,10 +208,12 @@ export function Poster({ m, reason, next }: { m: Movie; reason?: string; next?: 
     <article className="poster">
       <a href={'#film/' + m.id}>
         <div className="cover">
-          <picture>
-            {!m.posterId && <source media="(max-width: 767px)" srcSet={thumbnail(m)} />}
-            <img loading="lazy" decoding="async" fetchPriority="low" alt="" src={poster(m)} />
-          </picture>
+          {artwork && (
+            <picture>
+              {!m.posterId && <source media="(max-width: 767px)" srcSet={thumbnail(m)} />}
+              <img loading="lazy" decoding="async" fetchPriority="low" alt="" src={poster(m)} />
+            </picture>
+          )}
           {m.score > 0 && (
             <span className="poster-score">
               <Star fill="currentColor" size={12} /> <b>{tr(m.score.toFixed(1))}</b>
@@ -222,7 +234,7 @@ export function Poster({ m, reason, next }: { m: Movie; reason?: string; next?: 
       {next && (
         <a
           className="poster-next"
-          title={tr('Choose seats at ' + context(d, next).venue.name)}
+          title={tr('Choose seats at {cinema}', { cinema: context(d, next).venue.name })}
           href={'#seats/' + next.id}
         >
           <Clock3 size={14} />
@@ -256,10 +268,45 @@ export function Movies({
 
   const { d } = useApp()
   const next = upcomingByFilm(d)
+  const row = useRef<HTMLDivElement>(null)
+  const [expanded, expand] = useState(false)
+  const overflow = shelf && movies.length > 4 && !expanded
+  useEffect(() => {
+    if (!overflow) return
+    const shelf = row.current
+    const fifth = shelf?.children[4]
+    if (!shelf || !fifth || !('IntersectionObserver' in window)) {
+      expand(true)
+      return
+    }
+    // Native lazy loading can fetch the entire horizontal strip on a phone.
+    // Keep titles and actions in the tab order and load artwork one card ahead.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          expand(true)
+          observer.disconnect()
+        }
+      },
+      { root: shelf, rootMargin: '0px 20%' },
+    )
+    observer.observe(fifth)
+    return () => observer.disconnect()
+  }, [overflow, movies[4]?.id])
   return movies.length ? (
-    <div className={'posters ' + (shelf ? 'shelf' : '')}>
-      {movies.map((m) => (
-        <Poster key={m.id} m={m} next={next.get(m.id)} reason={reason?.(m)} />
+    <div
+      ref={row}
+      className={'posters ' + (shelf ? 'shelf' : '')}
+      onFocusCapture={overflow ? () => expand(true) : undefined}
+    >
+      {movies.map((m, i) => (
+        <Poster
+          key={m.id}
+          m={m}
+          next={next.get(m.id)}
+          reason={reason?.(m)}
+          artwork={!overflow || i < 4}
+        />
       ))}
     </div>
   ) : (

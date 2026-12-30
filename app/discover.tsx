@@ -389,7 +389,8 @@ function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
                   {o.title} · {o.format}
                 </strong>
                 <small>
-                  {o.venue.name} · {tr(clock(o.start))} · {tr('From')} {tr(money(o.fare))}
+                  {o.venue.name} · {tr(clock(o.start))} ·{' '}
+                  {tr('From {amount}', { amount: tr(money(o.fare)) })}
                 </small>
               </div>
               <a className="btn" href={o.seller} target="_blank" rel="noopener noreferrer">
@@ -480,8 +481,10 @@ export function Film() {
               </p>
               {shows.length > 0 && (
                 <p>
-                  {tr([...new Set(shows.map((s) => s.format))].join(' / '))} {tr('· From')}{' '}
-                  {tr(money(Math.min(...shows.map((s) => s.prices.Standard))))} {tr('per adult')}
+                  {tr([...new Set(shows.map((s) => s.format))].join(' / '))} ·{' '}
+                  {tr('From {amount} per adult', {
+                    amount: tr(money(Math.min(...shows.map((s) => s.prices.Standard)))),
+                  })}
                 </p>
               )}
               <small className="muted">{tr(m.credits)}</small>

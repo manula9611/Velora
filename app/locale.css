@@ -147,6 +147,10 @@ html:not(:lang(en)) .tabs button {
   }
 }
 @media (max-width: 420px) {
+  /* Leave room for the final Tamil consonant before the first word break. */
+  html:lang(ta) .page > .between h1 {
+    font-size: clamp(1.5rem, 7.5vw, 1.875rem);
+  }
   .tools .icon:has(.lucide-sun, .lucide-moon) {
     display: none;
   }

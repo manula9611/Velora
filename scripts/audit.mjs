@@ -33,6 +33,17 @@ const executables = batch.map((name) => {
 if (existsSync(directory)) throw Error('Use a fresh results directory')
 mkdirSync(directory, { recursive: true })
 const save = (file, data) => writeFileSync(join(directory, file + '.json'), JSON.stringify(data))
+// Lighthouse's simulated blocking time can include work outside JavaScript.
+// Keep the main thread timings without saving the page content from the trace.
+function mainThreadTasks(events) {
+  const renderer =
+    events.find((e) => e.name === 'largestContentfulPaint::Candidate') ??
+    events.find((e) => e.name === 'thread_name' && e.args?.name === 'CrRendererMain')
+  if (!renderer) return []
+  return events
+    .filter((e) => e.pid === renderer.pid && e.tid === renderer.tid && e.dur >= 500)
+    .map(({ name, ts, dur, tdur }) => ({ name, ts, dur, tdur }))
+}
 const wait = (n) => new Promise((resolve) => setTimeout(resolve, n))
 const results = []
 for (const { name, path } of executables) {
@@ -50,9 +61,11 @@ for (const { name, path } of executables) {
     // Let the empty profile finish initialising without visiting the site.
     await wait(6500)
     for (let n = 1; n <= Number(runs); n++) {
-      const { lhr } = await lighthouse(url, { port, logLevel: 'error' })
+      const { lhr, artifacts } = await lighthouse(url, { port, logLevel: 'error' })
       const id = name + '-' + n
       save(id, lhr)
+      const tasks = mainThreadTasks(artifacts.Trace.traceEvents)
+      save(id + '-tasks', tasks)
       if (
         lhr.runtimeError ||
         lhr.finalDisplayedUrl !== url ||
@@ -74,6 +87,7 @@ for (const { name, path } of executables) {
         cls: lhr.audits['cumulative-layout-shift'].numericValue,
         bytes: metric('total-byte-weight'),
         benchmark: lhr.environment.benchmarkIndex,
+        maxTaskMs: Math.max(0, ...tasks.filter((t) => t.name === 'RunTask').map((t) => t.dur)) / 1000,
       }
       results.push(row)
       save('summary', results)

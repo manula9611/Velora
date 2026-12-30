@@ -273,7 +273,7 @@ export function SeatMap() {
         <aside className="provider-notice">
           <div>
             <strong>
-              {tr('From')} {tr(money(s.prices.Standard))} · {venue.name}
+              {tr('From {amount}', { amount: tr(money(s.prices.Standard)) })} · {venue.name}
             </strong>
             <small>
               {tr(

@@ -220,7 +220,7 @@ export default function DoubleFeature() {
                             <a href={'#film/' + movie.id}>{movie.title}</a>
                           </h2>
                           <small>
-                            {tr(hall.name)} · {s.format} · {tr(s.language)} · {movie.rating}
+                            {tr(hall.name)} · {s.format} · {tr(s.language)} · {tr(movie.rating)}
                           </small>
                           <small>
                             {q.seats.join(' · ')} &nbsp; / &nbsp; {tr(money(q.total))}

@@ -80,3 +80,36 @@ test('Seat names, prices and durations use local word order', () => {
     assert.match(row, /3 \/ 10/)
   }
 })
+
+test('Published fares put the amount first and preserve cinema names', () => {
+  for (const [language, fare, adult] of [
+    ['සිංහල', 'රු. 1,100 සිට', 'වැඩිහිටියෙකුට රු. 1,100 සිට'],
+    ['தமிழ்', 'ரூ. 1,100 முதல்', 'ஒரு பெரியவருக்கு ரூ. 1,100 முதல்'],
+  ]) {
+    const tr = (s: string) => translate(language, s)
+    const amount = tr(money(1100))
+    assert.equal(formatMessage(tr('From {amount}'), { amount }), fare)
+    assert.equal(formatMessage(tr('From {amount} per adult'), { amount }), adult)
+    const cinema = 'Regal at One & Two'
+    assert.ok(formatMessage(tr('Choose seats at {cinema}'), { cinema }).startsWith(cinema))
+  }
+})
+
+test('Staff warnings translate whole sentences without changing film names or times', () => {
+  const title = 'You and I at Dawn · Part Two'
+  for (const lang of ['සිංහල', 'தமிழ்']) {
+    const tr = (key: string) => translate(lang, key)
+    const warning = tr('Conflicts with ' + title + '. Hall clears Wed 1 Sept at 19:45.')
+    assert.ok(warning.includes(title))
+    assert.ok(warning.includes('19:45'))
+    assert.doesNotMatch(warning.replace(title, ''), /[a-zA-Z{}]/)
+    for (const key of [
+      'Expected a whole number between 1 and 12.',
+      'Resolve 3 active screenings before closing.',
+      'Resolve 12 scheduled shows before changing the title, runtime or publication.',
+    ]) {
+      assert.deepEqual(tr(key).match(/\d+/g), key.match(/\d+/g))
+      assert.doesNotMatch(tr(key), /[A-Za-z{}]/)
+    }
+  }
+})

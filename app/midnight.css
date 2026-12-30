@@ -666,6 +666,22 @@ dialog > div > .between:first-child {
   .tabs button {
     font-family: var(--head);
   }
+  /* Use the regular and bold system faces for the first mobile layout. */
+  .hero .meta,
+  .hero .quick-show strong span,
+  .hero .slider .index,
+  .home .poster-next {
+    font-weight: 400;
+  }
+  .bar .language-picker,
+  .bar .signin,
+  .hero .quick-show strong,
+  .hero .btn,
+  .home .shelfbar .more,
+  .home .tabs button,
+  .home .double-heading .row {
+    font-weight: 700;
+  }
   .hero-content {
     min-height: 590px;
     padding-top: 220px;
@@ -874,7 +890,7 @@ dialog > div > .between:first-child {
     min-height: 48px;
     color: var(--soft);
     font-size: 11px;
-    font-weight: 550;
+    font-weight: 600;
     overflow-wrap: anywhere;
   }
   .dock svg {

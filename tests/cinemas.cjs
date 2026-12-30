@@ -89,6 +89,24 @@ fs.mkdirSync(out, { recursive: true })
       await p.waitForSelector('html[lang=' + code + '] .offer-actions')
       await p.setViewportSize({ width: 320, height: 840 })
       await capture(code)
+      await p.goto(site + '#seats/' + offer.id)
+      const notice = p.locator('.provider-notice')
+      await notice.waitFor()
+      const fare = offer.prices.Standard.toLocaleString('en-US')
+      const localized = code === 'si' ? 'රු. ' + fare + ' සිට' : 'ரூ. ' + fare + ' முதல்'
+      assert.ok((await notice.locator('strong').innerText()).includes(localized), localized)
+      assert.equal(await notice.locator('a').getAttribute('href'), offer.seller)
+      if (code === 'ta') {
+        const lines = await p.locator('main h1').evaluate((heading) => {
+          const word = document.createRange()
+          word.setStart(heading.firstChild, 0)
+          word.setEnd(heading.firstChild, heading.textContent.indexOf(' '))
+          return new Set(Array.from(word.getClientRects(), (rect) => Math.round(rect.top))).size
+        })
+        assert.equal(lines, 1, 'Keep the first Tamil word together at 320px')
+      }
+      await notice.evaluate((panel) => panel.scrollIntoView({ block: 'center' }))
+      await capture(code + '-price')
     }
     assert.deepEqual(errors, [])
     console.log(

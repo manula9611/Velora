@@ -44,6 +44,7 @@ fs.mkdirSync(out, { recursive: true })
         await p.waitForTimeout(140)
         assert.equal(await p.locator('html').getAttribute('lang'), code)
         texts[route] = await p.locator('body').innerText()
+        if (route === 'double') assert.doesNotMatch(texts[route], /\bTBC\b/)
         assert.doesNotMatch(
           texts[route],
           /\b(Simulate payment|Genres|Cinema staff|Sign in|Showtimes|Book tickets|Choose seats|Review booking|Now showing|Bookings|Search movies|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/,
