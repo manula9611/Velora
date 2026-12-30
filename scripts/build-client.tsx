@@ -29,9 +29,9 @@ async function buildClient() {
   const entry = Object.keys(outputs).find((path) => outputs[path].entryPoint === 'app/client.tsx')
   if (!entry || !outputs[entry].cssBundle) throw Error('Missing cinema entry or stylesheet')
   const url = (path: string) => path.slice('public'.length)
-  // Start the fonts with the catalogue to avoid resizing the first screen when they arrive.
+  // The film title is the only custom Latin face used on the mobile home page.
   const fonts = Object.keys(outputs).filter((path) =>
-    /(inter|space-grotesk|barlow-condensed)-latin-(wght|700)-normal-[\w-]+\.woff2$/.test(path),
+    /barlow-condensed-latin-700-normal-[\w-]+\.woff2$/.test(path),
   )
   const modules = new Set<string>()
   function dependencies(path: string) {

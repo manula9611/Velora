@@ -651,6 +651,14 @@ dialog > div > .between:first-child {
   }
 }
 @media (max-width: 767px) {
+  :root {
+    --head: system-ui, 'Noto Sans Sinhala Variable', 'Noto Sans Tamil Variable', sans-serif;
+  }
+  html,
+  body,
+  .tabs button {
+    font-family: var(--head);
+  }
   .hero-content {
     min-height: 590px;
     padding-top: 220px;
