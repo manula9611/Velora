@@ -499,8 +499,6 @@ export default function Cinema() {
       try {
         await loadMessages()
       } catch {
-        if (!d?.user && localStorage.getItem('velora-language') === next)
-          localStorage.setItem('velora-language', language)
         toast(tr('Connection lost'))
         return
       }
