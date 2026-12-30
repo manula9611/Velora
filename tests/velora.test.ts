@@ -54,7 +54,7 @@ const plan = {
   from: '17:00',
   until: '21:00',
   venue: '',
-  movie: 'm0',
+  movie: 'lk00',
 }
 const data: Data = {
   movies: films,
@@ -203,8 +203,8 @@ test('Server session, ownership, booking concurrency and operations', async (t) 
     await send('profile', a, { theme: 'light', genres: ['Mystery'], endOthers: true })
     assert.equal((await getState(a)).user?.prefs.theme, 'light')
     assert.equal((await getState(session)).user, null)
-    await send('watchlist', a, { id: 'm0' })
-    assert.deepEqual((await getState(a)).user?.watchlist, ['m0'])
+    await send('watchlist', a, { id: 'lk00' })
+    assert.deepEqual((await getState(a)).user?.watchlist, ['lk00'])
     assert.deepEqual((await getState(b)).user?.watchlist, [])
   })
   await t.test('Revocable sharing contains only safe fields', async () => {
@@ -317,7 +317,7 @@ test('Server session, ownership, booking concurrency and operations', async (t) 
       'Invalid',
     )
   })
-  const other = { ...input, show: date + '-v0h1-3' }
+  const other = { ...input, show: 'lk-' + date + '-v0h1-3' }
   await t.test(
     'Inventory independence, expiry, payment cancellation and ticket invalidation',
     async () => {

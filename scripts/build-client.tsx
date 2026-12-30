@@ -48,14 +48,16 @@ async function buildClient() {
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${site.title}</title>
+<link rel="preload" href="/api/state" as="fetch" crossorigin>
 <meta name="description" content="${site.description}">
 <link rel="icon" href="${site.icons.icon}">
-<link rel="preload" as="image" media="(max-width: 767px)" type="image/avif" fetchpriority="high" href="/responsive/wide-0.avif">
-<style>${css}</style>
-<script>${themeScript}</script>
+<link rel="preload" as="image" media="(max-width: 767px)" type="image/avif" fetchpriority="high" href="/responsive/wide-102.avif">
+<link rel="preload" as="image" media="(min-width: 768px)" fetchpriority="high" href="/art/wide-102.webp">
 ${[...modules].map((path) => '<link rel="modulepreload" href="' + url(path) + '">').join('\n')}
 <script type="module" src="${url(entry)}"></script>
 ${fonts.map((path) => '<link rel="preload" as="font" fetchpriority="low" type="font/woff2" crossorigin href="' + url(path) + '">').join('\n')}
+<script>${themeScript}</script>
+<style>${css}</style>
 </head><body><div id="cinema">${markup}</div></body></html>`
   await writeFile('public/cinema.html', html)
 }

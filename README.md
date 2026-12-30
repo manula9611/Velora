@@ -1,6 +1,6 @@
 # VELORA
 
-A working cinema booking demo for Sri Lanka. Explore fictional films, find adjacent seats within a group budget, simulate checkout and verify a QR ticket at the door.
+A working cinema booking demo for Sri Lanka. Browse films from Sri Lankan listings, find adjacent seats within a group budget, simulate checkout and verify a QR ticket at the door.
 
 [Open VELORA](https://velora-pulz27.vercel.app/)
 
@@ -27,7 +27,7 @@ Use **Highlight seats** to find a price category. Select a seat and open **View 
 
 ## Try a complete booking
 
-1. Open [Together](http://127.0.0.1:3000/#together). The default group has four guests, LKR 4,500 and a 21:00 deadline. A fresh demo offers Nightfall at 18:30 in Gampaha Hall 2. If the show has started, choose tomorrow.
+1. Open [Together](http://127.0.0.1:3000/#together). The default group has four guests, LKR 4,500 and a 21:00 deadline. A fresh demo offers Eka Geyi Sokari at 18:30 in Gampaha Hall 2. If the show has started, choose tomorrow.
 2. Select **Review seats**. The recommended F7 through F10 cost LKR 4,000. The screening ends at 20:35, including trailers. If seats have sold, choose a different day or block.
 3. Select **Review selection** and sign in with the demo customer button. The server holds the block for up to five minutes.
 4. Open the same screening in a private window. The clock icons indicate held seats. Return to the first window, continue to checkout and try **Decline**, then **Retry payment** and **Success**.
@@ -84,5 +84,5 @@ See [Architecture and API](docs/Architecture.md) and [Verification](docs/Verific
 
 Next.js, React and TypeScript power the app. Styling uses native CSS. The server uses Node SQLite or Postgres.js. QRCode generates passes, jsQR reads them, and jsPDF handles downloads. Icons come from Lucide. Fontsource supplies Space Grotesk, Inter, Barlow Condensed, IBM Plex Mono and Noto Sans Sinhala and Tamil. Fonts and library licenses are included in the respective installed packages. Playwright and Sharp support testing.
 
-The catalogue uses fictional films, names and locations. [Artwork prompts](docs/Artwork.md) document the original generated key art in `public/art`. The VELORA mark is a local SVG.
+The [film catalogue and credits](docs/Artwork.md) cover the 24 listings. VELORA uses the [Majestic Colombo reference fares](https://ceylontheatres.com/movie/dinga-sin-2d/) for standard adult seats, LKR 1,000 for 2D and LKR 1,200 for 3D. Branches, schedules, child prices, upgrades and checkout are simulated. The VELORA mark is a local SVG.
 

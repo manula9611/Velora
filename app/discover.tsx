@@ -56,7 +56,7 @@ import {
 import { rank, showing, Shows } from './home'
 const branches = (d: Data) =>
   d.venues.filter((v) => v.open).map((v) => [v.id, v.name] as [string, string])
-const languages = ['English', 'Sinhala', 'Tamil']
+const languages = ['English', 'Sinhala', 'Tamil', 'Hindi']
 export function Explore() {
   const tr = useText()
 
@@ -71,7 +71,16 @@ export function Explore() {
     path === 'soon' ? 'Coming soon' : query.has('q') ? 'All films' : 'Now showing',
   )
   useRecent('velora-search', query.get('q') || undefined)
-  const times = schedule(d)
+  const times = useMemo(() => schedule(d), [d])
+  const byFilm = useMemo(() => {
+    const grouped = new Map<string, typeof times>()
+    for (const s of times) {
+      const list = grouped.get(s.movie)
+      if (list) list.push(s)
+      else grouped.set(s.movie, [s])
+    }
+    return grouped
+  }, [times])
   const change = (key: string, v: string) => filter({ ...f, [key]: v })
   const inputs = (key: string, label: string, options: (string | [string, string])[], all = 'Any') => (
     <Select
@@ -101,13 +110,12 @@ export function Explore() {
       (f.language && m.language !== f.language) ||
       (f.rating && m.rating !== f.rating) ||
       (f.subtitles && m.subtitles !== f.subtitles) ||
-      (f.duration && m.runtime > +f.duration)
+      (f.duration && (!m.runtime || m.runtime > +f.duration))
     )
       return false
     if (!['cinema', 'date', 'time', 'format', 'price', 'seats'].some((k) => f[k])) return true
-    return times.some((s) => {
+    return byFilm.get(m.id)?.some((s) => {
       if (
-        s.movie !== m.id ||
         (f.date && dateKey(s.start) !== f.date) ||
         (f.format && s.format !== f.format) ||
         (f.time && clock(s.start) < f.time)
@@ -122,12 +130,12 @@ export function Explore() {
     })
   })
   function value(m: Movie) {
-    const next = times.filter((s) => s.movie === m.id)
+    const next = byFilm.get(m.id) || []
     switch (sort) {
       case 'For you':
         return -rank(d, m).score
       case 'Popularity':
-        return -m.score
+        return -next.reduce((sold, s) => sold + s.sold.length, 0)
       case 'Runtime':
         return m.runtime
       case 'Price':
@@ -140,7 +148,10 @@ export function Explore() {
         return 0
     }
   }
-  results.sort((a, b) => value(a) - value(b))
+  if (sort !== 'Featured') {
+    const weights = new Map(results.map((m) => [m.id, value(m)]))
+    results.sort((a, b) => weights.get(a.id)! - weights.get(b.id)!)
+  }
   const open = Object.entries(f).filter(([, v]) => v)
   const venues = q.trim()
     ? d.venues.filter((v) => (v.name + ' ' + tr(v.name)).toLowerCase().includes(q.trim().toLowerCase()))
@@ -415,11 +426,15 @@ export function Film() {
             <details>
               <summary>{tr('Cast & details')}</summary>
               <p>
-                {tr('Directed by')} {m.director} {tr('· Starring')} {m.cast}
+                {tr('Directed by')} {tr(m.director)} {tr('· Starring')} {tr(m.cast)}
               </p>
               <p>
-                {tr('Released')} {tr(dateLabel(m.release, true))} {tr('· Subtitles in')}{' '}
-                {tr(m.subtitles)}
+                {tr('Released')} {tr(dateLabel(m.release, true))}{' '}
+                {m.subtitles !== 'Not listed' && (
+                  <>
+                    {tr('· Subtitles in')} {tr(m.subtitles)}
+                  </>
+                )}
               </p>
               {shows.length > 0 && (
                 <p>
@@ -427,8 +442,21 @@ export function Film() {
                   {tr(money(Math.min(...shows.map((s) => s.prices.Standard))))} {tr('per adult')}
                 </p>
               )}
-              <small>{tr(m.credits)}</small>
+              <small className="muted">{tr(m.credits)}</small>
             </details>
+            {m.listing && (
+              <div className="row wraprow">
+                {m.status === 'showing' && <small>{tr('Demo screening')}</small>}
+                <a
+                  className="gold"
+                  href={'https://fdfs.lk/movies/' + encodeURIComponent(m.listing)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {tr('Check cinema listings')} ↗
+                </a>
+              </div>
+            )}
             <div className="row wraprow">
               {m.status === 'showing' && (
                 <button
@@ -535,6 +563,36 @@ export function Venues() {
     )
   return (
     <Page title={tr('Cinemas')} eyebrow={tr('Our locations')}>
+      <details className="panel">
+        <summary>{tr('Local cinema prices')}</summary>
+        <div className="stack">
+          <p>{tr('Cinema prices vary by screen and time. Check the cinema before paying.')}</p>
+          {(
+            [
+              ['Regal Gampaha', 800, 1100],
+              ['Majestic Colombo', 1000, 2500],
+              ['Misty Lite Kandy', 300, 400],
+              ['Aqua Lite Negombo', 400, 500],
+            ] as const
+          ).map(([cinema, low, high]) => (
+            <div key={cinema} className="between wraprow">
+              <strong>{cinema}</strong>
+              <span>
+                {tr(money(low))} – {tr(money(high))}
+              </span>
+            </div>
+          ))}
+          <a
+            className="gold"
+            href="https://fdfs.lk/ticket-prices"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {tr('Cinema listings and prices')} ↗
+          </a>
+          <small>{tr('Bookings here are for demonstration only.')}</small>
+        </div>
+      </details>
       <div className="fields">
         <Field label={tr('Town')}>
           <input
@@ -598,7 +656,7 @@ export function Mood() {
     Excited: 'Adventure',
     Relaxed: 'Family',
     Emotional: 'Drama',
-    Fearless: 'Horror',
+    Fearless: 'Thriller',
     Inspired: 'Biography',
     Family: 'Family',
   }
@@ -615,7 +673,7 @@ export function Mood() {
           const { movie: m, hall } = context(d, s)
           return (
             dateKey(s.start) >= date &&
-            m.genre === moods[mood] &&
+            (mood === 'Family' || m.genre === moods[mood]) &&
             (!lang || s.language === lang) &&
             (!age || m.rating === age) &&
             (mood !== 'Family' || ['PG', 'G'].includes(m.rating)) &&

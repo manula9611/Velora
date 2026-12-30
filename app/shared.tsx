@@ -41,7 +41,7 @@ export const thumbnail = (m: Movie) => (m.posterId ? poster(m) : '/responsive/fi
 export const wide = (m: Movie) =>
   m.backdropId
     ? '/api/artwork/' + m.backdropId
-    : m.art < 4 && !m.posterId
+    : (m.art < 4 || (m.art >= 100 && m.art <= 103)) && !m.posterId
       ? '/art/wide-' + m.art + '.webp'
       : poster(m)
 // Seat previews and programme cards never need the full desktop backdrop.

@@ -142,6 +142,11 @@ dialog > div > .between:first-child {
 .hero .hero-img {
   animation: none;
 }
+.home > .double-banner,
+.home > .promos {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 175px;
+}
 .home > section.stack {
   content-visibility: auto;
   contain-intrinsic-size: auto 460px;
@@ -154,7 +159,7 @@ dialog > div > .between:first-child {
 }
 .hero:after {
   background:
-    linear-gradient(90deg, #030509ec, #0305098c 32%, transparent 64%),
+    linear-gradient(90deg, #030509fa, #030509ed 26%, #03050926 54%, transparent 68%),
     linear-gradient(0deg, #060608 0%, #06060877 19%, transparent 49%);
 }
 .hero-content {
@@ -167,7 +172,9 @@ dialog > div > .between:first-child {
   max-width: 55%;
 }
 .hero h1 {
-  font-size: clamp(90px, 9.2vw, 170px);
+  font-size: clamp(60px, 7.6vw, 136px);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
   letter-spacing: -0.016em;
   margin: 0 0 20px -3px;
 }
@@ -665,14 +672,14 @@ dialog > div > .between:first-child {
     padding-bottom: 18px;
   }
   .hero .hero-img {
-    height: 65%;
-    object-position: 74% 36%;
+    height: 384px;
+    object-position: 50% 36%;
   }
   .hero:after {
     background: linear-gradient(0deg, #060608 0%, #060608 35%, #060608d4 48%, #06060822 77%, #06060818);
   }
   .hero h1 {
-    font-size: clamp(58px, 16vw, 83px);
+    font-size: clamp(41px, 12.6vw, 70px);
     margin: 0 0 12px;
   }
   .feature-copy {

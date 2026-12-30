@@ -2,8 +2,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { scryptSync, timingSafeEqual } from 'node:crypto'
 import postgres from 'postgres'
-import { catalogue, halls, programme, samples, token, venues } from './seed'
-import { Booking, dateKey, day, Hall, Movie, range, Screening, User, Venue } from './model'
+import { programmeVersion, catalogue, halls, programme, samples, token, venues } from './seed'
+import { basePrices, Booking, dateKey, day, Hall, Movie, range, Screening, User, Venue } from './model'
 
 type Row = Record<string, string>
 type Bind = number | string
@@ -140,19 +140,123 @@ async function seed(db: DB, now: number) {
     orders.map((o) => [o.hold, 'Success', o.created]),
   )
 }
+// The old catalogue has issued tickets. Keep its IDs and occupied screenings intact.
+// Only untouched, unclaimed automatic slots may give way to the new programme.
+const demoTitles = [
+  'Nightfall',
+  'Drift',
+  'Orbit',
+  'After Rain',
+  'The Wildwood',
+  'Red Tide',
+  'Signal',
+  'The Last Over',
+  'Night Train',
+  'Lotus',
+  'Midnight Run',
+  'Paper Boats',
+  'Monsoon Club',
+  'Salt',
+  'Static',
+  'Skybound',
+  'Glass River',
+  'North',
+  'Lantern',
+  'Echo',
+  'Golden Hour',
+  'Blackout',
+  'Harbour',
+  'Neon Sky',
+]
+export async function installListings(db: DB, now: number) {
+  const existing = await list<Movie>(db, 'movies')
+  const additions = catalogue(now).filter((m) => !existing.some((x) => x.id === m.id))
+  const original = existing.filter(
+    (m) =>
+      m.id === 'm' + m.art &&
+      m.title === demoTitles[m.art] &&
+      m.status === (m.art < 16 ? 'showing' : 'soon') &&
+      m.credits === 'VELORA original demo artwork' &&
+      !m.posterId &&
+      !m.backdropId,
+  )
+  const oldIds = new Set(original.map((m) => m.id))
+  const protectedIds = new Set(
+    (
+      await db(
+        'SELECT screening FROM bookings UNION SELECT screening FROM holds UNION SELECT screening FROM inventory',
+      )
+    ).map((r) => r.screening),
+  )
+  const plans = await db('SELECT body FROM plans WHERE expires>?', now)
+  const staff = await db("SELECT detail FROM activity WHERE action IN ('movies','showtimes','prices')")
+  const future = (await list<Screening>(db, 'shows')).filter(
+    (s) => s.start > now && !s.cancelled && oldIds.has(s.movie),
+  )
+  const editable = new Set(
+    original
+      .filter(
+        (m) =>
+          !staff.some((r) => r.detail.startsWith(m.title + ' · ')) &&
+          !plans.some((p) => p.body.includes('"' + m.id + '"')),
+      )
+      .map((m) => m.id),
+  )
+  for (const s of future) {
+    if (
+      Object.entries(basePrices).some(
+        ([key, value]) => s.prices[key as keyof typeof basePrices] !== value,
+      ) ||
+      !/^\d{4}-\d{2}-\d{2}-v\dh\d-[0-3]$/.test(s.id) ||
+      staff.some((r) => r.detail.includes(s.id)) ||
+      plans.some((p) => p.body.includes(s.id))
+    )
+      editable.delete(s.movie)
+  }
+  const retired = future.filter((s) => editable.has(s.movie) && !protectedIds.has(s.id))
+  async function storeRows(table: 'shows' | 'movies', rows: (Movie | Screening)[]) {
+    for (let i = 0; i < rows.length; i += 200) {
+      const batch = rows.slice(i, i + 200)
+      await db(
+        'INSERT INTO ' +
+          table +
+          ' (id,body) VALUES ' +
+          batch.map(() => '(?,?)').join(',') +
+          ' ON CONFLICT(id) DO UPDATE SET body=excluded.body',
+        ...batch.flatMap((r) => [r.id, JSON.stringify(r)]),
+      )
+    }
+  }
+  await storeRows(
+    'shows',
+    retired.map((s) => ({ ...s, cancelled: true })),
+  )
+  const archived = original
+    .filter((m) => editable.has(m.id))
+    .map((m) => ({ ...m, status: 'archived' as const }))
+  await storeRows('movies', [...archived, ...additions])
+  const genres = await get<{ values: string[] }>(db, 'settings', 'genres')
+  const merged = {
+    id: 'genres',
+    values: [...new Set([...(genres?.values || []), ...additions.map((m) => m.genre)])].sort(),
+  }
+  await save(db, 'settings', merged)
+}
 async function init(db: DB, now: number) {
   if (!hosted) for (const sql of schema) await db(sql)
-  const last = await get<{ date: string }>(db, 'settings', 'programme')
-  if (last?.date === dateKey(now)) return
+  const last = await get<{ date: string; version?: string }>(db, 'settings', 'programme')
+  if (last?.date === dateKey(now) && last.version === programmeVersion) return
   if (!last) await seed(db, now)
   else {
+    const upgrading = last.version !== programmeVersion
+    if (upgrading) await installListings(db, now)
     const films = await list<Movie>(db, 'movies')
     const open = (await list<Venue>(db, 'venues')).filter((v) => v.open)
     const rooms = (await list<Hall>(db, 'halls')).filter((h) => open.some((v) => h.venue === v.id))
     const old = await list<Screening>(db, 'shows')
     for (let i = 0; i < 8; i++) {
       const date = dateKey(now + day * i)
-      const next = programme(date, films, rooms, old)
+      const next = programme(date, films, rooms, old).filter((s) => !upgrading || s.start > now)
       await bulk(
         db,
         'shows',
@@ -160,7 +264,7 @@ async function init(db: DB, now: number) {
       )
     }
   }
-  const setting = { id: 'programme', date: dateKey(now) }
+  const setting = { id: 'programme', version: programmeVersion, date: dateKey(now) }
   await save(db, 'settings', setting)
 }
 const globalStore = globalThis as typeof globalThis & {
@@ -178,7 +282,7 @@ async function serial<T>(run: (db: DB, now: number) => Promise<T>) {
   let today = ''
   const work = async (db: DB) => {
     const now = Date.now()
-    today = 'schema2-' + dateKey(now)
+    today = programmeVersion + dateKey(now)
     if (store.ready !== today) await init(db, now)
     await db(
       "DELETE FROM inventory WHERE kind='held' AND claim IN (SELECT id FROM holds WHERE expires<=?)",

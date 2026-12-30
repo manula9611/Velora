@@ -38,7 +38,11 @@ import {
   useRecent,
   LinkMore,
 } from './shared'
-export const showing = (d: Data) => d.movies.filter((m) => m.status === 'showing')
+const featureOrder = new Map(['lk02', 'lk01', 'lk00', 'lk03'].map((id, i) => [id, i]))
+export const showing = (d: Data) =>
+  d.movies
+    .filter((m) => m.status === 'showing')
+    .sort((a, b) => (featureOrder.get(a.id) ?? 4) - (featureOrder.get(b.id) ?? 4))
 export function rank(d: Data, m: Movie) {
   const genres = d.orders
     .filter((b) => !b.cancelled)
@@ -61,7 +65,7 @@ export function rank(d: Data, m: Movie) {
           ? 'Based on your bookings'
           : same
             ? 'In your preferred language'
-            : 'Popular with viewers',
+            : 'Now showing',
   }
 }
 function NextShow({ movie }: { movie: Movie }) {
@@ -106,7 +110,7 @@ export function Feature({ movies, opening }: { movies: Movie[]; opening?: ReactN
   if (opening)
     return (
       <section className="hero">
-        <Backdrop src="/art/wide-0.webp" />
+        <Backdrop src="/art/wide-102.webp" />
         <div className="wrap hero-content">{opening}</div>
       </section>
     )
@@ -119,20 +123,26 @@ export function Feature({ movies, opening }: { movies: Movie[]; opening?: ReactN
       <Backdrop src={wide(m)} />
       <div className="wrap hero-content">
         <div className="feature-copy" key={m.id}>
-          <div className="kicker">{t('Now showing')}</div>
+          <div className="kicker">
+            {t('Now showing')} · {tr('Demo screening')}
+          </div>
           <h1>{m.title}</h1>
           <div className="meta row">
-            <span className="rating">
-              <Star size={17} fill="currentColor" />
-              {tr(m.score.toFixed(1))}
-            </span>
-            <i />
+            {m.score > 0 && (
+              <>
+                <span className="rating">
+                  <Star size={17} fill="currentColor" />
+                  {tr(m.score.toFixed(1))}
+                </span>
+                <i />
+              </>
+            )}
             {tr(m.genre)}
             <i />
             {tr(duration(m.runtime))}
             <i />
             {tr(m.language)}
-            <span className="cert">{tr(m.rating)}</span>
+            {m.rating !== 'TBC' && <span className="cert">{tr(m.rating)}</span>}
           </div>
           <p>{tr(m.synopsis)}</p>
           <div className="actions row">
@@ -315,6 +325,8 @@ function Recommendations({ films }: { films: Movie[] }) {
   const { d } = useApp()
   const recent = useRecent('velora-recent')
   const history = recent.map((r) => d.movies.find((m) => m.id === r)).filter(Boolean) as Movie[]
+  const demand = new Map<string, number>()
+  for (const s of schedule(d)) demand.set(s.movie, (demand.get(s.movie) || 0) + s.sold.length)
   const today = dateKey(d.now)
   const upcoming = schedule(d)
     .filter((s) => dateKey(s.start) === today)
@@ -335,7 +347,12 @@ function Recommendations({ films }: { films: Movie[] }) {
       {[
         { name: 'Recently viewed', list: history },
         { name: 'Your watchlist', list: d.movies.filter((m) => d.user?.watchlist.includes(m.id)) },
-        { name: 'Popular now', list: [...films].sort((a, b) => b.score - a.score) },
+        {
+          name: 'Popular now',
+          list: films
+            .filter((m) => demand.get(m.id))
+            .sort((a, b) => demand.get(b.id)! - demand.get(a.id)!),
+        },
         {
           name: 'Recently added',
           list: [...films].sort((a, b) => b.release.localeCompare(a.release)),

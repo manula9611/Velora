@@ -95,3 +95,9 @@ In production, the server authenticates email and password through Firebase. The
 ## Deployment boundary
 
 This is a demonstration implementation. It serializes database work, polls for changes and loads a full schedule snapshot. For a public production service, separate the demo seed and staff access, move uploaded media to managed storage, review account recovery and retention, and load-test the target database and inventory strategy. The current checkout only simulates outcomes.
+
+## Catalogue updates
+
+The programme setting records the catalogue version. A guest read with an older version falls back to the normal transaction, which installs the new films once under the same lock used for seat sales. The migration keeps historical film IDs and protects booked or held screenings, active shared plans and staff edits. New shows use separate IDs and skip occupied times. Old tickets still resolve to the original film for their owners.
+
+The public schedule is a simulation. The default standard fare comes from the [Majestic Colombo price card](https://ceylontheatres.com/movie/dinga-sin-2d/). The [cinema comparison](https://fdfs.lk/ticket-prices) supplies indicative ranges for the local price guide. Both are a December 2026 snapshot. The server validates the price stored on each screening at reservation time.

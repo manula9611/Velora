@@ -58,7 +58,7 @@ export function Opening({ offline = false, retry }: { offline?: boolean; retry?:
         <Brand />
       </div>
       <section className="hero">
-        <Backdrop src="/art/wide-0.webp" />
+        <Backdrop src="/art/wide-102.webp" />
         <div className="wrap hero-content">
           <OpeningMessage offline={offline} retry={retry} />
         </div>

@@ -232,7 +232,7 @@ async function service() {
     await send('holds/release', b, { id: hold.id })
     return equal((await read(a)).hold.id === hold.id, true)
   })
-  const other = { ...input, show: date + '-v0h1-3' }
+  const other = { ...input, show: 'lk-' + date + '-v0h1-3' }
   let temp
   await check('Concurrency', 'Same labels can be held for another screening', async () => {
     temp = await send('holds', b, other)
@@ -298,8 +298,8 @@ async function service() {
     return equal([u.prefs.theme, u.prefs.language], ['light', 'தமிழ்'])
   })
   await check('Dashboard', 'Private watchlist does not leak', async () => {
-    await send('watchlist', a, { id: 'm0' })
-    return equal([(await read(a)).user.watchlist, (await read(b)).user.watchlist], [['m0'], []])
+    await send('watchlist', a, { id: 'lk00' })
+    return equal([(await read(a)).user.watchlist, (await read(b)).user.watchlist], [['lk00'], []])
   })
   await check('Dashboard', 'Checked-in booking accepts rating', async () => {
     await send('bookings/rate', a, { id: ref, rating: 4 })
@@ -388,24 +388,30 @@ async function browser() {
     const p = await open(chromium, 'chromium', 1440, 970, false)
     const titles = () => p.locator('.poster h3').allTextContents()
     await check('Discovery', 'Home shows featured film and six cards', async () => {
-      assert.equal(await p.locator('.hero h1').textContent(), 'Nightfall')
+      assert.equal(await p.locator('.hero h1').textContent(), 'Avengers: Doomsday')
       return equal(await p.locator('.home>.posters .poster').count(), 6)
     })
-    await check('Discovery', 'Carousel moves to Drift', async () => {
+    await check('Discovery', 'Carousel moves to Dune: Part Three', async () => {
       await p.getByLabel('Next featured movie').click()
-      return equal(await p.locator('.hero h1').textContent(), 'Drift')
+      return equal(await p.locator('.hero h1').textContent(), 'Dune: Part Three')
     })
     await check('Discovery', 'Upcoming shelf opens all eight releases', async () => {
       await go(p, 'soon', '.poster')
       return equal((await titles()).length, 8)
     })
     await check('Discovery', 'Movie detail contains future sessions and similar films', async () => {
-      await go(p, 'film/m0', '.show')
+      await go(p, 'film/lk00', '.show')
       assert.ok(await p.locator('.show .btn').count())
+      assert.equal(
+        await p.getByText('Check cinema listings').getAttribute('href'),
+        'https://fdfs.lk/movies/ekageyi-sokari-sinhala',
+      )
       return equal((await titles()).length, 6)
     })
     await check('Discovery', 'Four branches have details', async () => {
       await go(p, 'cinemas', '.branch')
+      await p.getByText('Local cinema prices').click()
+      assert.match(await p.locator('main details').innerText(), /Majestic Colombo/)
       return equal(await p.locator('.branch').count(), 4)
     })
     await check('Discovery', 'Together gives the reference Gampaha plan', async () => {
@@ -413,7 +419,7 @@ async function browser() {
       await p.getByLabel('From date').fill(date)
       const first = await p.locator('.group-matches article').first().innerText()
       for (const part of [
-        'Nightfall',
+        'Eka Geyi Sokari',
         'Gampaha',
         'F7 · F8 · F9 · F10',
         '4,000',
@@ -426,13 +432,13 @@ async function browser() {
     const search = p.locator('main input[type=search]')
     await check('Search', 'Partial case-insensitive title', async () => {
       await go(p, 'explore', '.poster')
-      await search.fill('NIGHTFa')
-      return equal(await titles(), ['Nightfall'])
+      await search.fill('eKa GeY')
+      return equal(await titles(), ['Eka Geyi Sokari'])
     })
-    await check('Search', 'Cast name includes Nightfall', async () => {
-      await search.fill('Kiran Silva')
+    await check('Search', 'Cast name includes Eka Geyi Sokari', async () => {
+      await search.fill('Akila Anthony')
       const found = await titles()
-      assert.ok(found.includes('Nightfall'))
+      assert.ok(found.includes('Eka Geyi Sokari'))
       return found
     })
     await check('Search', 'Unknown search returns reset action', async () => {
@@ -480,7 +486,7 @@ async function browser() {
       const screenshots = []
       for (const [width, height] of dimensions) {
         await target.setViewportSize({ width, height })
-        for (const r of ['home', 'film/m0', 'together', 'showtimes']) {
+        for (const r of ['home', 'film/lk00', 'together', 'showtimes']) {
           await go(target, r, r === 'home' ? '.quick-show' : 'main h1')
           await target.evaluate(() => document.fonts.ready)
           await target.waitForTimeout(100)
@@ -591,7 +597,7 @@ async function browser() {
     const phone = await open(chromium, 'chromium', 320, 690, true)
     await check('Responsive', 'Small Android-sized screen rotates without overflow', async () => {
       await phone.getByLabel('Next featured movie').tap()
-      assert.equal(await phone.locator('.hero h1').textContent(), 'Drift')
+      assert.equal(await phone.locator('.hero h1').textContent(), 'Dune: Part Three')
       return layouts(
         phone,
         [

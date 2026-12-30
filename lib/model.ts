@@ -13,6 +13,7 @@ export type Movie = {
   release: string
   art: number
   credits: string
+  listing?: string
   posterId?: string
   backdropId?: string
   status: 'showing' | 'soon' | 'archived' | 'draft'
@@ -163,7 +164,7 @@ export function finish(s: Screening) {
 }
 const amounts = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
 export const money = (amount: number) => 'LKR ' + amounts.format(amount)
-export const duration = (n: number) => Math.floor(n / 60) + 'h ' + (n % 60) + 'm'
+export const duration = (n: number) => (n ? Math.floor(n / 60) + 'h ' + (n % 60) + 'm' : 'TBC')
 export function range(n: number) {
   return Array.from({ length: n }, (_, i) => i)
 }

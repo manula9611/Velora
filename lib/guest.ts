@@ -1,3 +1,4 @@
+import { programmeVersion } from './seed'
 import { type DB, demo, transaction } from './db'
 import { type Data, type Screening, type Movie, dateKey } from './model'
 
@@ -25,11 +26,18 @@ export async function guestSnapshot(db: DB, now: number, postgres: boolean): Pro
   function collection<T>(category: string): T[] {
     return rows.filter((r) => r.category === category).map((r) => JSON.parse(r.body))
   }
-  const settings = collection<{ id: string; date?: string; values?: string[] }>('setting')
+  const settings = collection<{ id: string; date?: string; version?: string; values?: string[] }>(
+    'setting',
+  )
   const genres = settings.find((s) => s.id === 'genres')?.values
-  if (!genres || settings.find((s) => s.id === 'programme')?.date !== dateKey(now)) return null
+  const current = settings.find((s) => s.id === 'programme')
+  if (!genres || current?.date !== dateKey(now) || current.version !== programmeVersion) return null
+  const movies = collection<Movie>('movie')
+    .filter((m) => ['showing', 'soon'].includes(m.status))
+    .sort((a, b) => a.id.localeCompare(b.id))
+  const published = new Set(movies.map((m) => m.id))
   const shows = collection<Screening>('show')
-    .filter((s) => !s.cancelled)
+    .filter((s) => !s.cancelled && published.has(s.movie))
     .sort((a, b) => a.start - b.start)
   const index = new Map(shows.map((s) => [s.id, s]))
   for (const r of rows) {
@@ -42,7 +50,7 @@ export async function guestSnapshot(db: DB, now: number, postgres: boolean): Pro
     demo,
     genres,
     shows,
-    movies: collection<Movie>('movie').filter((m) => m.status === 'showing' || m.status === 'soon'),
+    movies,
     venues: collection('venue'),
     halls: collection('hall'),
     user: null,

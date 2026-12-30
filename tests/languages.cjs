@@ -100,7 +100,7 @@ fs.mkdirSync(out, { recursive: true })
       for (const r of [
         'explore',
         'soon',
-        'film/m0',
+        'film/lk00',
         'cinemas',
         'cinemas/v0',
         'showtimes',

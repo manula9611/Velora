@@ -491,7 +491,7 @@ const topics: Record<string, string[][]> = {
   about: [
     [
       'Discover',
-      'VELORA is a cinema booking demonstration set in Sri Lanka. The films, venues, people and transactions are fictional.',
+      'VELORA uses real film listings and published standard fares. The cinemas, screening times and purchases in this demo are simulated.',
     ],
     ['Plan together', 'Compare times and group costs, then ask SmartSeat to find adjacent seats.'],
     [

@@ -506,6 +506,21 @@ export function SeatMap() {
             </small>
             <details>
               <summary>{tr('Seat categories & prices')}</summary>
+              {s.id.startsWith('lk-') && s.prices.Standard === (s.format === '3D' ? 1200 : 1000) && (
+                <p>
+                  {tr(
+                    'Standard fares follow the published Majestic Colombo rates. Showtimes, seat upgrades and child rates are simulated.',
+                  )}{' '}
+                  <a
+                    className="gold"
+                    href="https://ceylontheatres.com/movie/dinga-sin-2d/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {tr('Published fares')} ↗
+                  </a>
+                </p>
+              )}
               <div className="fields">
                 {tiers.map((kind) => (
                   <small className={'tier ' + kind} key={kind}>

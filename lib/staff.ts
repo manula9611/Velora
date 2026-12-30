@@ -107,7 +107,8 @@ export async function admin(db: DB, action: string, actor: User, p: Payload, now
         director: str(p.director),
         subtitles: str(p.subtitles, 60),
         release: str(p.release, 10),
-        art: integer(p.art, 0, 23),
+        art: integer(p.art, 0, 123),
+        listing: previous && previous.title === p.title ? previous.listing : undefined,
         credits: str(p.credits, 200),
         score: previous?.score || 0,
       }
@@ -115,6 +116,7 @@ export async function admin(db: DB, action: string, actor: User, p: Payload, now
         /^\d{4}-\d{2}-\d{2}$/.test(movie.release) && Number.isFinite(Date.parse(movie.release)),
         'Choose a release date.',
       )
+      check(movie.art < 24 || movie.art >= 100, 'Artwork unavailable.')
       for (const k of ['posterId', 'backdropId'] as const)
         if (p[k]) {
           const key = str(p[k], 36)

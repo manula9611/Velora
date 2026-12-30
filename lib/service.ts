@@ -102,12 +102,18 @@ async function state(db: DB, user: User | null, now: number): Promise<Data> {
   const uid = user?.id || ''
   const orders = user ? await list<Booking>(db, 'bookings', 'WHERE owner=?', uid) : []
   const ownedShows = new Set(orders.map((order) => order.show))
-  const movies = await list<Movie>(db, 'movies')
+  const hold = user ? (await list<Hold>(db, 'holds', 'WHERE owner=?', uid))[0] || null : null
+  if (hold) ownedShows.add(hold.show)
+  const movies = (await list<Movie>(db, 'movies')).sort((a, b) => a.id.localeCompare(b.id))
+  const published = new Set(
+    movies.filter((m) => ['showing', 'soon'].includes(m.status)).map((m) => m.id),
+  )
   const shows = (await list<Screening>(db, 'shows')).filter(
-    (s) => user?.admin || (!s.cancelled && s.end > now) || ownedShows.has(s.id),
+    (s) =>
+      user?.admin || (!s.cancelled && s.end > now && published.has(s.movie)) || ownedShows.has(s.id),
   )
   const index = new Map(shows.map((s) => [s.id, s]))
-  const ownedFilms = new Set(orders.map((order) => index.get(order.show)?.movie))
+  const ownedFilms = new Set([...ownedShows].map((id) => index.get(id)?.movie))
   for (const r of await db('SELECT screening,kind,seat FROM inventory')) {
     const s = index.get(r.screening)
     if (s) s[r.kind === 'sold' ? 'sold' : 'held'].push(r.seat)
@@ -124,7 +130,7 @@ async function state(db: DB, user: User | null, now: number): Promise<Data> {
     genres: (await get<{ values: string[] }>(db, 'settings', 'genres'))!.values,
     venues: await list<Venue>(db, 'venues'),
     halls: await list<Hall>(db, 'halls'),
-    hold: user ? (await list<Hold>(db, 'holds', 'WHERE owner=?', uid))[0] || null : null,
+    hold,
     plans: user
       ? (await list<StoredPlan>(db, 'plans', 'WHERE owner=?', uid)).map((p) => publicPlan(p, uid))
       : [],
@@ -208,6 +214,8 @@ async function reserve(db: DB, u: User, p: Payload, now: number) {
       return old
     throw new Failure('You already have a SeatLock. Resume or release that selection first.', 409)
   }
+  const movie = await get<Movie>(db, 'movies', s.movie)
+  check(movie?.status === 'showing', 'This screening is no longer available.', 409)
   const busy = await db('SELECT seat FROM inventory WHERE screening=?', s.id)
   check(
     !busy.some((r) => ids.includes(r.seat)),
