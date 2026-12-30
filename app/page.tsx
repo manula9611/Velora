@@ -1,7 +1,7 @@
 'use client'
 import dynamic from 'next/dynamic'
 import { preload } from 'react-dom'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   House,
   Compass,
@@ -555,6 +555,15 @@ export default function Cinema() {
     document.documentElement.classList.toggle('contrast', !!d?.user?.prefs.contrast)
     document.documentElement.classList.toggle('reduce', !!d?.user?.prefs.motion)
   }, [d?.user?.id, d?.user?.prefs.theme, d?.user?.prefs.contrast, d?.user?.prefs.motion])
+  // Focus the new page in the same commit. A later frame can steal focus
+  // from someone who has already started navigating the seat map.
+  const displayed = useRef('')
+  useLayoutEffect(() => {
+    if (!d || displayed.current === url) return
+    if (displayed.current) document.querySelector('main')?.focus({ preventScroll: true })
+    displayed.current = url
+    window.scrollTo(0, scroll.current[url] || 0)
+  }, [url, !!d])
   useEffect(() => {
     let updating = false
     const update = async () => {
@@ -578,10 +587,6 @@ export default function Cinema() {
       last.current = hash
       sign(null)
       find(false)
-      requestAnimationFrame(() => {
-        if (changed) document.querySelector('main')?.focus({ preventScroll: true })
-        window.scrollTo(0, scroll.current[hash] || 0)
-      })
       clearTimeout(plannerRefresh)
       // Let the planner paint once before recalculating matches from a new snapshot.
       if (changed && /^(double|together)(\?|$)/.test(hash)) plannerRefresh = setTimeout(update, 300)

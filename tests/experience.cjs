@@ -79,8 +79,23 @@ fs.mkdirSync(dir, { recursive: true })
     await shared.locator('.bill-film h2').first().waitFor()
     assert.deepEqual(await shared.locator('.bill-film h2').allTextContents(), first)
     await shared.close()
+    // Focus the first available seat as soon as it appears, before the next paint.
+    await p.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        const seat = document.querySelector('button.seat:enabled')
+        if (!seat) return
+        observer.disconnect()
+        seat.focus()
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+    })
     await p.locator('.bill-film .btn').first().click()
     await p.locator('.seat-map').waitFor()
+    await p.evaluate(
+      () =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    )
+    assert.equal(await p.locator('button.seat:focus').count(), 1, 'New page stole seat focus')
     assert.equal(await p.locator('.seat.Selected').count(), 2)
     await p.locator('.seat-tools select').selectOption('VIP')
     assert.ok((await p.locator('.outside-tier').count()) > 0)

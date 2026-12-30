@@ -541,13 +541,17 @@ async function browser() {
         await go(p, 'showtimes', '.show a.btn')
         await p.locator('.show a.btn').first().click()
         const entry = p.locator('button.seat:enabled').first()
+        const firstId = await entry.getAttribute('data-seat')
         await entry.focus()
         await p.keyboard.press('ArrowRight')
+        const focused = p.locator('button.seat:enabled:focus')
+        assert.equal(await focused.count(), 1, 'Arrow navigation lost focus on the seat map')
+        assert.notEqual(await focused.getAttribute('data-seat'), firstId, 'ArrowRight did not advance')
         const info = await p.evaluate(() => [
           document.activeElement.getAttribute('aria-label'),
           getComputedStyle(document.activeElement).outlineStyle,
         ])
-        assert.ok(info[0]?.includes('Available') && info[1] !== 'none')
+        assert.ok(info[0]?.includes('Available') && info[1] !== 'none', JSON.stringify(info))
         return info
       },
     )
