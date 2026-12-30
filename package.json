@@ -11,6 +11,7 @@
     "test": "tsx --test tests/*.test.ts",
     "check": "tsc --noEmit",
     "test:competition": "node tests/preview.cjs competition",
+    "test:recovery": "tsx tests/recovery.ts",
     "test:languages": "node tests/preview.cjs languages",
     "test:experience": "node tests/preview.cjs experience",
     "test:cinemas": "node tests/preview.cjs cinemas",

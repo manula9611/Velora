@@ -35,6 +35,26 @@ npm run test:cinemas
 
 The competition results include the build ID and revision. A ZIP made with `git archive` embeds its revision through the export rule for `tests/competition.cjs`. Plain folders without this information report an unversioned copy.
 
+## PostgreSQL recovery rehearsal
+
+Run `npm run test:recovery` after `npm ci`. Use Node 24 and a non-root account that can start a local PostgreSQL server. The rehearsal has been tested with PostgreSQL 17.12. Put the server's `bin` directory on `PATH`, or set `VELORA_PG_BIN` to its absolute path. The directory must include `initdb`, `postgres`, `pg_ctl`, `pg_dump` and `pg_restore` from one installation. A running database service is unnecessary.
+
+```powershell
+$env:VELORA_PG_BIN = 'C:\Program Files\PostgreSQL\17\bin'
+npm run test:recovery
+```
+
+The test creates a password-protected cluster listening on an available loopback port. The application runs in separate processes for the source and destination. Both use generated local connections and synthetic test identities. No Vercel, Firebase or Cloud SQL credentials are required.
+
+1. Seed the fixed programme and create a four-seat sale, a separate hold, a group plan, three sessions, an artwork upload, an activity record and a failed sign-in.
+2. Export a custom-format archive with `pg_dump`. Restore it into an empty database in one transaction with `pg_restore`. The destination role owns the objects. Original ownership and grants are outside this check.
+3. Before VELORA starts on the restored database, compare every table's row count and digest, column definitions, indexes and validated constraints. Reconcile sold and held seats in both directions against the booking and hold records.
+4. Reuse the restored sessions. Retry the original payment, release the outstanding hold, reject a conflicting sale and scan the ticket twice. Verify one successful admission and no duplicate payment or booking. Recheck the source to confirm that the restored application's writes stayed isolated.
+
+Require a successful command exit and a fresh `status` of `passed` in `tmp/recovery/results.json`. It records counts and timings without customer details or session identifiers. The test stops the temporary cluster and removes its data and backup. The restore duration measures only the `pg_restore` command for the local fixture.
+
+This exercise covers a logical restore into a separate database in the same temporary cluster. Cloud SQL backup availability, point-in-time recovery, cross-instance access, Firebase identities and production recovery times need a separate managed-environment exercise.
+
 ## Mobile performance
 
 Use installed Chrome and Edge on a quiet machine. The script checks the default Windows install locations. On other systems or for different installations, set `CHROME_PATH` and `EDGE_PATH` to the browser executables. Install Lighthouse locally outside the application dependencies.
@@ -66,4 +86,4 @@ The screenshots include simulated bookings. They have no real admission value.
 
 ## Manual checks
 
-Check real Android and iOS devices, screen readers and a physical camera. Have fluent speakers review the Sinhala and Tamil journeys. Use a separate database to rehearse restoring a PostgreSQL backup. The local recovery drill covers SQLite. Keep credentials, recordings and test databases out of the public repository.
+Check real Android and iOS devices, screen readers and a physical camera. Have fluent speakers review the Sinhala and Tamil journeys. Keep credentials, recordings and test databases out of the public repository.

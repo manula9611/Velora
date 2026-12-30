@@ -69,6 +69,7 @@ The app uses hash navigation, tabs and dialogs to group the 40 planned views.
 | --- | --- |
 | `npm run check` | Strict TypeScript check |
 | `npm test` | Domain and transaction tests in an isolated in-memory SQLite database |
+| `npm run test:recovery` | Run the [native PostgreSQL recovery rehearsal](docs/Verification.md#postgresql-recovery-rehearsal) with disposable local data. Requires the PostgreSQL server and command-line tools. |
 | `npm run build` | Production build |
 | `npm run test:cinemas` | Check the published timetable, ten venue pages, seller links and a simulated purchase against the advertised fare. |
 | `npm run test:browser` | After building, launch a disposable production server on port 3110 and exercise two browser sessions. Requires Microsoft Edge. Screenshots and test files go to `tmp/browser`. |
