@@ -485,13 +485,13 @@ const topics: Record<string, string[][]> = {
     ],
     [
       'What does a child ticket cost?',
-      'The demo standard child price is LKR 650. Child fares only apply to standard seats. Check each screening for its rates.',
+      'The demo uses the advertised starting fare for every seat, including children. A pair costs twice that fare.',
     ],
   ],
   about: [
     [
       'Discover',
-      'VELORA uses real film listings and published standard fares. The cinemas, screening times and purchases in this demo are simulated.',
+      'VELORA shows published cinema times and starting prices from fdfs.lk. Use the ticket seller for real bookings. Seat maps, checkout and passes here are simulations.',
     ],
     ['Plan together', 'Compare times and group costs, then ask SmartSeat to find adjacent seats.'],
     [

@@ -1,3 +1,4 @@
+import { publicData } from './cinemas'
 import { programmeVersion } from './seed'
 import { type DB, demo, transaction } from './db'
 import { type Data, type Screening, type Movie, dateKey } from './model'
@@ -45,7 +46,7 @@ export async function guestSnapshot(db: DB, now: number, postgres: boolean): Pro
     const s = index.get(r.body)
     if (s) s[r.kind === 'sold' ? 'sold' : 'held'].push(r.seat)
   }
-  return {
+  return publicData({
     now,
     demo,
     genres,
@@ -58,7 +59,7 @@ export async function guestSnapshot(db: DB, now: number, postgres: boolean): Pro
     plans: [],
     hold: null,
     sessions: 0,
-  }
+  })
 }
 
 export async function guestCatalogue() {

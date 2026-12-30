@@ -18,7 +18,23 @@ export type Movie = {
   backdropId?: string
   status: 'showing' | 'soon' | 'archived' | 'draft'
 }
-export type Venue = { id: string; name: string; address: string; amenities: string; open: boolean }
+export type ExternalShow = {
+  title: string
+  start: number
+  format: string
+  fare: number
+  seller: string
+}
+export type Venue = {
+  id: string
+  name: string
+  address: string
+  amenities: string
+  open: boolean
+  source?: string
+  checked?: number
+  others?: ExternalShow[]
+}
 export const tiers = [
   'Standard',
   'Premium',
@@ -60,6 +76,8 @@ export type Screening = {
   prices: Prices
   sold: string[]
   held: string[]
+  seller?: string
+  withdrawn?: boolean
   cancelled?: boolean
 }
 export type Line = { seats: string[]; label: string; price: number }

@@ -133,7 +133,7 @@ export function SeatMap() {
     () => (s && room ? seatOptions(room, s, party, max, kids, mode, accessible) : []),
     [room, s, party, max, kids, mode, accessible],
   )
-  if (!s || s.cancelled || s.start <= d.now)
+  if (!s || s.cancelled || s.withdrawn || s.start <= d.now)
     return (
       <Page title={tr('Screening unavailable')}>
         <Empty
@@ -269,6 +269,23 @@ export function SeatMap() {
         </div>
       }
     >
+      {s.seller && (
+        <aside className="provider-notice">
+          <div>
+            <strong>
+              {tr('From')} {tr(money(s.prices.Standard))} · {venue.name}
+            </strong>
+            <small>
+              {tr(
+                'These seats are simulated. The cinema confirms availability, seat classes and the final price.',
+              )}
+            </small>
+          </div>
+          <a href={s.seller} className="btn primary" target="_blank" rel="noopener noreferrer">
+            {tr('Book on BookMyShow')} ↗
+          </a>
+        </aside>
+      )}
       <Steps at={0} />
       {compare && (
         <Modal title={tr('Compare seats')} close={() => setCompare(false)}>
@@ -506,6 +523,13 @@ export function SeatMap() {
             </small>
             <details>
               <summary>{tr('Seat categories & prices')}</summary>
+              {s.seller && (
+                <p>
+                  {tr(
+                    'The demo uses the advertised starting fare for every seat, including children. A pair costs twice that fare.',
+                  )}
+                </p>
+              )}
               {s.id.startsWith('lk-') && s.prices.Standard === (s.format === '3D' ? 1200 : 1000) && (
                 <p>
                   {tr(

@@ -9,6 +9,7 @@ const env = {
   ...process.env,
   DATABASE_URL: '',
   VERCEL: '0',
+  VELORA_FIXTURES: process.argv[2] === 'cinemas' ? '0' : '1',
   FIREBASE_WEB_API_KEY: '',
   VELORA_ADMIN_UID: '',
   VELORA_DEMO_PASSWORD: '',
@@ -41,7 +42,7 @@ server.on('exit', (code) => {
     const run = spawn(
       process.execPath,
       [
-        ['competition', 'languages', 'experience'].includes(process.argv[2])
+        ['competition', 'languages', 'experience', 'cinemas'].includes(process.argv[2])
           ? 'tests/' + process.argv[2] + '.cjs'
           : 'tests/browser.cjs',
       ],

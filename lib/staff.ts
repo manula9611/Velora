@@ -32,7 +32,22 @@ export async function admin(db: DB, action: string, actor: User, p: Payload, now
   }
   const id = p.id ? str(p.id) : token()
   const shows = await list<Screening>(db, 'shows')
-  const upcoming = shows.filter((s) => !s.cancelled && s.end > now)
+  const upcoming = shows.filter((s) => !s.cancelled && !s.withdrawn && s.end > now)
+  if (['prices', 'showtimes/cancel'].includes(action))
+    check(
+      !shows.find((s) => s.id === id)?.seller,
+      'Cinema listings are managed by the ticket provider.',
+    )
+  if (['halls', 'showtimes'].includes(action))
+    check(
+      ![id, p.hall].some((v) => typeof v === 'string' && v.startsWith('map-')),
+      'Cinema listings are managed by the ticket provider.',
+    )
+  if (['venues', 'cinemas'].includes(action))
+    check(
+      !(await get<Venue>(db, 'venues', id))?.source,
+      'Cinema listings are managed by the ticket provider.',
+    )
   const halls = await list<Hall>(db, 'halls')
   const films = await list<Movie>(db, 'movies')
   const genres = (await get<{ id: string; values: string[] }>(db, 'settings', 'genres'))!
@@ -174,6 +189,10 @@ export async function admin(db: DB, action: string, actor: User, p: Payload, now
     }
     case 'halls': {
       const venue = str(p.venue)
+      check(
+        !(await get<Venue>(db, 'venues', venue))?.source,
+        'Cinema listings are managed by the ticket provider.',
+      )
       check(await get(db, 'venues', venue), 'Select an existing cinema.')
       const h: Hall = {
         id,

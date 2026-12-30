@@ -297,18 +297,32 @@ function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
   const { d, query } = useApp()
   const key = 'schedule-' + (movie || 'all') + '-' + (venue || 'all') + '-' + (d.user?.id || 'guest')
   const [mid, pick] = useRemember(key + '-movie', movie || ''),
-    [vid, set] = useRemember(key + '-venue', venue || d.user?.prefs.branch || '')
+    [vid, set] = useRemember(
+      key + '-venue',
+      venue || d.venues.find((v) => v.open && v.id === d.user?.prefs.branch)?.id || '',
+    )
   const all = schedule(d).filter(
     (s) => (!mid || mid === s.movie) && (!vid || context(d, s).venue.id === vid),
   )
+  const offers = mid
+    ? []
+    : d.venues
+        .filter((v) => !vid || v.id === vid)
+        .flatMap((v) => (v.others || []).map((o) => ({ ...o, venue: v })))
+        .sort((a, b) => a.start - b.start)
+  const earliest = Math.min(all[0]?.start ?? Infinity, offers[0]?.start ?? Infinity)
   const [date, select] = useRemember(
       key + '-date',
-      query.get('date') || dateKey(all[0]?.start || d.now),
+      query.get('date') || dateKey(Number.isFinite(earliest) ? earliest : d.now),
     ),
     [from, start] = useRemember(key + '-from', ''),
     [until, end] = useRemember(key + '-until', '')
   const results = all.filter((s) => dateKey(s.start) === date && fits(s, from, until))
   const next = all.find((s) => dateKey(s.start) > date && fits(s, from, until))
+  const extra = until
+    ? []
+    : offers.filter((o) => dateKey(o.start) === date && (!from || clock(o.start) >= from))
+  const published = d.venues.some((v) => v.source)
   return (
     <div className="stack">
       <Dates value={date} on={select} />
@@ -348,7 +362,12 @@ function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
       </div>
       <div className="between wraprow">
         <small>
-          {results.length} {tr('screenings · Sri Lanka time · Standard adult prices')}
+          {results.length + extra.length}{' '}
+          {tr(
+            published
+              ? 'screenings · Sri Lanka time · Starting prices'
+              : 'screenings · Sri Lanka time · Standard adult prices',
+          )}
         </small>
         {!results.length && next && (
           <button className="link" onClick={() => select(dateKey(next.start))}>
@@ -356,7 +375,30 @@ function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
           </button>
         )}
       </div>
-      <Shows shows={results} />
+      {published && (
+        <small>{tr('End times are estimates. Confirm prices and availability with the seller.')}</small>
+      )}
+      {(results.length > 0 || extra.length === 0) && <Shows shows={results} />}
+      {extra.length > 0 && (
+        <section className="stack">
+          <h3>{tr('More screenings')}</h3>
+          {extra.map((o) => (
+            <article className="provider-notice" key={o.venue.id + o.title + o.start + o.format}>
+              <div>
+                <strong>
+                  {o.title} · {o.format}
+                </strong>
+                <small>
+                  {o.venue.name} · {tr(clock(o.start))} · {tr('From')} {tr(money(o.fare))}
+                </small>
+              </div>
+              <a className="btn" href={o.seller} target="_blank" rel="noopener noreferrer">
+                {tr('Book on BookMyShow')} ↗
+              </a>
+            </article>
+          ))}
+        </section>
+      )}
     </div>
   )
 }
@@ -446,7 +488,9 @@ export function Film() {
             </details>
             {m.listing && (
               <div className="row wraprow">
-                {m.status === 'showing' && <small>{tr('Demo screening')}</small>}
+                {m.status === 'showing' && !d.venues.some((v) => v.source) && (
+                  <small>{tr('Demo screening')}</small>
+                )}
                 <a
                   className="gold"
                   href={'https://fdfs.lk/movies/' + encodeURIComponent(m.listing)}
@@ -507,15 +551,33 @@ export function Venues() {
   const v = d.venues.find((b) => b.id === id)
   if (id && !v) return <Recovery />
   const count = (id: string) => d.halls.filter((h) => h.venue === id).length
+  const prices = new Map<string, number[]>()
+  const locations = new Map(d.halls.map((h) => [h.id, h.venue]))
+  for (const cinema of d.venues)
+    prices.set(
+      cinema.id,
+      (cinema.others || []).map((o) => o.fare),
+    )
+  for (const show of schedule(d))
+    if (show.seller) prices.get(locations.get(show.hall)!)?.push(show.prices.Standard)
+  const published = d.venues.some((v) => v.source)
+  function range(id: string) {
+    const fares = prices.get(id) || []
+    if (!fares.length) return tr('Check cinema listings')
+    const low = Math.min(...fares),
+      high = Math.max(...fares)
+    return tr(money(low)) + (low === high ? '' : ' – ' + tr(money(high)))
+  }
   const results = d.venues.filter(
     (v) =>
-      (v.name + ' ' + tr(v.name)).toLowerCase().includes(q.toLowerCase()) && v.amenities.includes(tag),
+      (v.name + ' ' + tr(v.name) + ' ' + v.address).toLowerCase().includes(q.trim().toLowerCase()) &&
+      v.amenities.includes(tag),
   )
   if (v)
     return (
       <Page
         title={tr(v.name)}
-        eyebrow={tr('VELORA Cinemas')}
+        eyebrow={tr(v.source ? 'Cinemas' : 'VELORA Cinemas')}
         actions={
           <button
             className="btn"
@@ -534,17 +596,36 @@ export function Venues() {
       >
         <div className="panel stack">
           <h3>{v.address}</h3>
-          <p>
-            {count(v.id)} {tr('halls ·')} {tr(v.amenities)}
-          </p>
-          <details>
-            <summary>{tr('Access details')}</summary>
-            <p>
-              {tr(
-                'Use the main entrance for the ticket desk. Wheelchair and companion positions are marked in the seat map for each hall.',
-              )}
-            </p>
-          </details>
+          {v.source ? (
+            <>
+              <div className="between wraprow">
+                <b className="gold">{range(v.id)}</b>
+                <span>{v.amenities}</span>
+              </div>
+              <div className="between wraprow">
+                <small>
+                  {tr('Checked')} · {tr(dateLabel(v.checked!))} · {tr(clock(v.checked!))} (LK)
+                </small>
+                <a className="source-link" href={v.source} target="_blank" rel="noopener noreferrer">
+                  {tr('Check cinema listings')} ↗
+                </a>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>
+                {count(v.id)} {tr('halls ·')} {tr(v.amenities)}
+              </p>
+              <details>
+                <summary>{tr('Access details')}</summary>
+                <p>
+                  {tr(
+                    'Use the main entrance for the ticket desk. Wheelchair and companion positions are marked in the seat map for each hall.',
+                  )}
+                </p>
+              </details>
+            </>
+          )}
         </div>
         {v.open ? (
           <Schedule venue={id} />
@@ -562,26 +643,42 @@ export function Venues() {
       </Page>
     )
   return (
-    <Page title={tr('Cinemas')} eyebrow={tr('Our locations')}>
+    <Page title={tr('Cinemas')} eyebrow={tr(published ? 'Sri Lanka' : 'Our locations')}>
       <details className="panel">
         <summary>{tr('Local cinema prices')}</summary>
         <div className="stack">
           <p>{tr('Cinema prices vary by screen and time. Check the cinema before paying.')}</p>
-          {(
-            [
-              ['Regal Gampaha', 800, 1100],
-              ['Majestic Colombo', 1000, 2500],
-              ['Misty Lite Kandy', 300, 400],
-              ['Aqua Lite Negombo', 400, 500],
-            ] as const
-          ).map(([cinema, low, high]) => (
-            <div key={cinema} className="between wraprow">
-              <strong>{cinema}</strong>
-              <span>
-                {tr(money(low))} – {tr(money(high))}
-              </span>
-            </div>
-          ))}
+          {published
+            ? d.venues
+                .filter((v) => v.source)
+                .map((v) => (
+                  <div className="between wraprow" key={v.id}>
+                    <a
+                      className="source-link"
+                      href={v.source}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {v.name} ↗
+                    </a>
+                    <span>{range(v.id)}</span>
+                  </div>
+                ))
+            : (
+                [
+                  ['Regal Gampaha', 800, 1100],
+                  ['Majestic Colombo', 1000, 2500],
+                  ['Misty Lite Kandy', 300, 400],
+                  ['Aqua Lite Negombo', 400, 500],
+                ] as const
+              ).map(([cinema, low, high]) => (
+                <div key={cinema} className="between wraprow">
+                  <strong>{cinema}</strong>
+                  <span>
+                    {tr(money(low))} – {tr(money(high))}
+                  </span>
+                </div>
+              ))}
           <a
             className="gold"
             href="https://fdfs.lk/ticket-prices"
@@ -603,9 +700,9 @@ export function Venues() {
           />
         </Field>
         <Select
-          label={tr('Amenities')}
+          label={tr(published ? 'Format' : 'Amenities')}
           all={tr('All')}
-          options={['Step-free entry', 'Premium', '3D', 'Parking']}
+          options={published ? ['2D', '3D'] : ['Step-free entry', 'Premium', '3D', 'Parking']}
           value={tag}
           on={filter}
         />
@@ -620,7 +717,15 @@ export function Venues() {
             <h2>{tr(v.name)}</h2>
             <p>{v.address}</p>
             <small>
-              {tr(v.open ? count(v.id) + ' halls' : 'Closed')} · {tr(v.amenities)}
+              {v.source ? (
+                <>
+                  <b className="gold">{range(v.id)}</b> · {v.amenities}
+                </>
+              ) : (
+                <>
+                  {tr(v.open ? count(v.id) + ' halls' : 'Closed')} · {tr(v.amenities)}
+                </>
+              )}
             </small>
           </a>
         ))}
@@ -1009,6 +1114,9 @@ export function Together() {
         </section>
       )}
       <h2>{tr(poll ? 'Current matches' : 'Seats together')}</h2>
+      {results.some((r) => r.s.seller) && (
+        <small>{tr('Group totals use the published starting price. Seats are simulated.')}</small>
+      )}
       <div className="cards group-matches">
         {results.map(({ s, movie, venue, hall, q }) => (
           <article className="panel stack" key={s.id}>

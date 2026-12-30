@@ -100,4 +100,12 @@ This is a demonstration implementation. It serializes database work, polls for c
 
 The programme setting records the catalogue version. A guest read with an older version falls back to the normal transaction, which installs the new films once under the same lock used for seat sales. The migration keeps historical film IDs and protects booked or held screenings, active shared plans and staff edits. New shows use separate IDs and skip occupied times. Old tickets still resolve to the original film for their owners.
 
-The public schedule is a simulation. The default standard fare comes from the [Majestic Colombo price card](https://ceylontheatres.com/movie/dinga-sin-2d/). The [cinema comparison](https://fdfs.lk/ticket-prices) supplies indicative ranges for the local price guide. Both are a December 2026 snapshot. The server validates the price stored on each screening at reservation time.
+## Cinema schedules
+
+The public programme uses the ten [cinema listings](https://fdfs.lk/ticket-prices) in `lib/cinema-source.ts`. A checked snapshot supplies the initial data. A state request after four hours schedules a background refresh. A short database lease prevents concurrent workers from fetching the same set of pages. The network requests run outside the booking transaction. A missing or malformed page leaves the previous offers for that venue in place. The UI excludes screenings after their start time.
+
+Each published offer records the cinema, film, Sri Lanka date and time, format, lowest advertised price and the seller’s date-specific link. VELORA estimates the end from the film runtime. Listings without a matched catalogue runtime appear in More screenings with a seller link. End-time filters exclude these listings. Vendor pages can change, so confirm prices and availability on the ticket seller’s website.
+
+A published price change creates a separate offer and withdraws the earlier one from discovery. Booked tickets and existing holds retain their original quote. The seat map is a shared illustration with separate inventory per show. In the simulator each seat uses the starting fare, including child seats. Couples count twice. VELORA does not query physical seat availability or process payments for any cinema.
+
+The competition and legacy workflow suites opt into a fixed local programme to reproduce the Gampaha time, hall and budget in the brief. Vercel always uses published screenings. `npm run test:cinemas` exercises the normal programme on a disposable database.

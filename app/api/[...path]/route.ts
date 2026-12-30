@@ -1,4 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { needsUpdate, refreshCinemas } from '../../../lib/cinemas'
+import type { Data } from '../../../lib/model'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { transaction } from '../../../lib/db'
 import { check, Failure, request } from '../../../lib/service'
 
@@ -42,6 +44,15 @@ async function handle(req: NextRequest, { params }: { params: Promise<{ path: st
       input,
       req.method,
     )
+    if (path === 'state' && req.method === 'GET' && !error && result && needsUpdate(result as Data)) {
+      after(async () => {
+        try {
+          await refreshCinemas()
+        } catch {
+          console.warn('Unable to update cinema listings')
+        }
+      })
+    }
     const res = NextResponse.json(error ? { error } : result, {
       status: code || 200,
       headers: {

@@ -2,7 +2,17 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { scryptSync, timingSafeEqual } from 'node:crypto'
 import postgres from 'postgres'
-import { programmeVersion, catalogue, halls, programme, samples, token, venues } from './seed'
+import { initialPages, publishPages } from './cinemas'
+import {
+  datedProgramme,
+  programmeVersion,
+  catalogue,
+  halls,
+  programme,
+  samples,
+  token,
+  venues,
+} from './seed'
 import { basePrices, Booking, dateKey, day, Hall, Movie, range, Screening, User, Venue } from './model'
 
 type Row = Record<string, string>
@@ -124,6 +134,7 @@ async function seed(db: DB, now: number) {
   }
   const genres = { id: 'genres', values: [...new Set(movies.map((m) => m.genre))].sort() }
   await save(db, 'settings', genres)
+  if (datedProgramme) return
   const shows = [...range(10).map((i) => -1 - i * 5), ...range(8)]
     .sort((a, b) => a - b)
     .flatMap((i) => programme(dateKey(now + i * day), movies, halls, []))
@@ -247,7 +258,10 @@ async function init(db: DB, now: number) {
   const last = await get<{ date: string; version?: string }>(db, 'settings', 'programme')
   if (last?.date === dateKey(now) && last.version === programmeVersion) return
   if (!last) await seed(db, now)
-  else {
+  if (datedProgramme) {
+    if (last && !last.version) await installListings(db, now)
+    if (last?.version !== programmeVersion) await publishPages(db, initialPages, now)
+  } else if (last) {
     const upgrading = last.version !== programmeVersion
     if (upgrading) await installListings(db, now)
     const films = await list<Movie>(db, 'movies')

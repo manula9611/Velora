@@ -74,7 +74,7 @@ export function upcomingByFilm(d: Data) {
   return index
 }
 export function schedule(d: Data) {
-  return d.shows.filter((s) => !s.cancelled && s.start > d.now)
+  return d.shows.filter((s) => !s.cancelled && !s.withdrawn && s.start > d.now)
 }
 export function message(e: unknown) {
   return e instanceof Error && e.name !== 'TimeoutError' && e.message !== 'Failed to fetch'

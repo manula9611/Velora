@@ -76,7 +76,7 @@ function NextShow({ movie }: { movie: Movie }) {
   if (!s) return null
   const { venue, hall } = context(d, s)
   return (
-    <a className="quick-show" href={'#seats/' + s.id}>
+    <a className={s.seller ? 'quick-show listed' : 'quick-show'} href={'#seats/' + s.id}>
       <div className="between">
         <span className="live-label">
           <i /> {t('Next show')}
@@ -91,13 +91,14 @@ function NextShow({ movie }: { movie: Movie }) {
       </div>
       <div className="row">
         <MapPin size={15} />
-        {tr(venue.name)} · {tr(hall.name)} · {s.format}
+        {tr(venue.name)} · {!s.seller && <>{tr(hall.name)} · </>}
+        {s.format}
       </div>
       <div className="between">
         <span>
-          {t('Standard')} · {tr(money(s.prices.Standard))}
+          {s.seller ? tr('From') : t('Standard')} · {tr(money(s.prices.Standard))}
         </span>
-        <b>{t('Choose seats')}</b>
+        <b>{s.seller ? tr('View seats') : t('Choose seats')}</b>
       </div>
     </a>
   )
@@ -124,7 +125,7 @@ export function Feature({ movies, opening }: { movies: Movie[]; opening?: ReactN
       <div className="wrap hero-content">
         <div className="feature-copy" key={m.id}>
           <div className="kicker">
-            {t('Now showing')} · {tr('Demo screening')}
+            {t('Now showing')} · {tr(d.venues.some((v) => v.source) ? 'Sri Lanka' : 'Demo screening')}
           </div>
           <h1>{m.title}</h1>
           <div className="meta row">
@@ -387,16 +388,31 @@ export function Shows({ shows }: { shows: Screening[] }) {
               <div>
                 <h3>{m.title}</h3>
                 <small>
-                  {tr(s.language)} · {s.format} · {tr(m.rating)}
+                  {tr(s.language)} · {s.format}
+                  {m.rating !== 'TBC' && <> · {tr(m.rating)}</>}
                 </small>
               </div>
             </a>
             <div>
               <b>
-                {tr(venue.name)} · {tr(hall.name)}
+                {tr(venue.name)}
+                {!s.seller && <> · {tr(hall.name)}</>}
               </b>
               <small>
-                {s.trailers} {tr('min trailers included')}
+                {s.seller ? (
+                  <a
+                    className="source-link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={venue.source}
+                  >
+                    fdfs.lk ↗
+                  </a>
+                ) : (
+                  <>
+                    {s.trailers} {tr('min trailers included')}
+                  </>
+                )}
               </small>
             </div>
             <div>
@@ -407,19 +423,34 @@ export function Shows({ shows }: { shows: Screening[] }) {
             </div>
             <div>
               <b>{tr(money(s.prices.Standard))}</b>
-              <small className={left < 10 ? 'gold' : ''}>
-                {tr(
-                  left === 1
-                    ? 'One seat left'
-                    : left
-                      ? left + ' seats left'
-                      : s.held.length
-                        ? 'Fully held'
-                        : 'Sold out',
-                )}
-              </small>
+              {s.seller ? (
+                <small>{tr('Starting price')}</small>
+              ) : (
+                <small className={left < 10 ? 'gold' : ''}>
+                  {tr(
+                    left === 1
+                      ? 'One seat left'
+                      : left
+                        ? left + ' seats left'
+                        : s.held.length
+                          ? 'Fully held'
+                          : 'Sold out',
+                  )}
+                </small>
+              )}
             </div>
-            {left ? (
+            {s.seller ? (
+              <div className="offer-actions">
+                <a className="btn" target="_blank" rel="noopener noreferrer" href={s.seller}>
+                  {tr('Book on BookMyShow')} ↗
+                </a>
+                {left > 0 && (
+                  <a className="source-link" href={'#seats/' + s.id}>
+                    {tr('Try demo seats')}
+                  </a>
+                )}
+              </div>
+            ) : left ? (
               <a className="btn" href={'#seats/' + s.id}>
                 {t('Choose seats')}
                 <ChevronRight size={16} />

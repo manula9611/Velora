@@ -16,7 +16,13 @@ import {
 export function nextScreenings(d: Data) {
   const next = new Map<string, Screening>()
   for (const s of d.shows) {
-    if (s.cancelled || s.start <= d.now || (next.get(s.movie)?.start ?? Infinity) <= s.start) continue
+    if (
+      s.cancelled ||
+      s.withdrawn ||
+      s.start <= d.now ||
+      (next.get(s.movie)?.start ?? Infinity) <= s.start
+    )
+      continue
     const h = d.halls.find((h) => h.id === s.hall)
     if (
       h &&
@@ -56,7 +62,8 @@ export function initialGroupPlan(d: Data): Filters {
   const find = valueSeats(defaults.people, defaults.budget, defaults.children)
   // Both catalogue reads return sessions in start-time order.
   const first = d.shows.find((s) => {
-    if (s.cancelled || s.start <= d.now || !fits(s, defaults.from, defaults.until)) return false
+    if (s.cancelled || s.withdrawn || s.start <= d.now || !fits(s, defaults.from, defaults.until))
+      return false
     const { hall, venue } = context(d, s)
     return venue.open && !!find(hall, s)
   })
@@ -72,6 +79,7 @@ export function groupResults(d: Data, f: Filters) {
   const matches = d.shows.flatMap((s) => {
     if (
       s.cancelled ||
+      s.withdrawn ||
       s.start <= d.now ||
       s.start < firstDay ||
       s.start >= afterLast ||

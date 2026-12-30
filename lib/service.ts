@@ -1,5 +1,6 @@
 import { DB, bulk, demo, get, list, matches, password, saveOrders, transaction, update } from './db'
 import { createHash } from 'node:crypto'
+import { publicData, publicShow } from './cinemas'
 import { guestCatalogue } from './guest'
 import { groupResults } from './planning'
 import { ref, token } from './seed'
@@ -118,7 +119,7 @@ async function state(db: DB, user: User | null, now: number): Promise<Data> {
     const s = index.get(r.screening)
     if (s) s[r.kind === 'sold' ? 'sold' : 'held'].push(r.seat)
   }
-  return {
+  return publicData({
     now,
     user,
     demo,
@@ -135,7 +136,7 @@ async function state(db: DB, user: User | null, now: number): Promise<Data> {
       ? (await list<StoredPlan>(db, 'plans', 'WHERE owner=?', uid)).map((p) => publicPlan(p, uid))
       : [],
     sessions: user ? (await db('SELECT id FROM sessions WHERE owner=?', uid)).length : 0,
-  }
+  })
 }
 async function auth(db: DB, action: string, p: Payload, now: number, sid: string) {
   const email = str(p.email, 180).toLowerCase(),
@@ -215,7 +216,11 @@ async function reserve(db: DB, u: User, p: Payload, now: number) {
     throw new Failure('You already have a SeatLock. Resume or release that selection first.', 409)
   }
   const movie = await get<Movie>(db, 'movies', s.movie)
-  check(movie?.status === 'showing', 'This screening is no longer available.', 409)
+  check(
+    publicShow(s) && (movie?.status === 'showing' || (s.seller && movie?.status === 'soon')),
+    'This screening is no longer available.',
+    409,
+  )
   const busy = await db('SELECT seat FROM inventory WHERE screening=?', s.id)
   check(
     !busy.some((r) => ids.includes(r.seat)),

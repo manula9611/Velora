@@ -27,8 +27,8 @@ Use **Highlight seats** to find a price category. Select a seat and open **View 
 
 ## Try a complete booking
 
-1. Open [Together](http://127.0.0.1:3000/#together). The default group has four guests, LKR 4,500 and a 21:00 deadline. A fresh demo offers Eka Geyi Sokari at 18:30 in Gampaha Hall 2. The planner starts on the first evening with a matching group of seats. Select tomorrow for a fresh programme.
-2. Select **Review seats**. The recommended F7 through F10 cost LKR 4,000. The screening ends at 20:35, including trailers. If seats have sold, choose a different day or block.
+1. Open [Together](http://127.0.0.1:3000/#together). The default group has four guests, LKR 4,500 and a 21:00 deadline. The planner starts on the first evening with a matching group of seats. Change the dates or the budget to see other choices.
+2. Select **Review seats**. The group quote uses the starting fare for that cinema, date and time. Seating is simulated and end times are estimates based on film runtimes.
 3. Select **Review selection** and sign in with the demo customer button. The server holds the block for up to five minutes.
 4. Open the same screening in a private window. The clock icons indicate held seats. Return to the first window, continue to checkout and try **Decline**, then **Retry payment** and **Success**.
 5. Download the CinemaPass PDF or copy the reference. Visit [Staff](http://127.0.0.1:3000/#admin/verify) in the private window, sign in as demo admin and verify the reference. Confirm check-in once. Verifying again returns *Already used*.
@@ -70,6 +70,7 @@ The app uses hash navigation, tabs and dialogs to group the 40 planned views.
 | `npm run check` | Strict TypeScript check |
 | `npm test` | Domain and transaction tests in an isolated in-memory SQLite database |
 | `npm run build` | Production build |
+| `npm run test:cinemas` | Check the published timetable, ten venue pages, seller links and a simulated purchase against the advertised fare. |
 | `npm run test:browser` | After building, launch a disposable production server on port 3110 and exercise two browser sessions. Requires Microsoft Edge. Screenshots and test files go to `tmp/browser`. |
 | `npm run test:languages` | After building, check Sinhala and Tamil on four viewport widths in Edge. Uses port 3110. Run separately from the browser suite. |
 | `npm run test:experience` | After building, use Edge on port 3116 to test missing pages, loading, reconnection, itineraries, seat previews, cost sharing and a simulated camera stream. |
@@ -84,5 +85,5 @@ See [Architecture and API](docs/Architecture.md) and [Verification](docs/Verific
 
 Next.js, React and TypeScript power the app. Styling uses native CSS. The server uses Node SQLite or Postgres.js. QRCode generates passes, jsQR reads them, and jsPDF handles downloads. Icons come from Lucide. Fontsource supplies Space Grotesk, Inter, Barlow Condensed, IBM Plex Mono and Noto Sans Sinhala and Tamil. Fonts and library licenses are included in the respective installed packages. Playwright and Sharp support testing.
 
-The [film catalogue and credits](docs/Artwork.md) cover the 24 listings. VELORA uses the [Majestic Colombo reference fares](https://ceylontheatres.com/movie/dinga-sin-2d/) for standard adult seats, LKR 1,000 for 2D and LKR 1,200 for 3D. Branches, schedules, child prices, upgrades and checkout are simulated. The VELORA mark is a local SVG.
+The [film catalogue and credits](docs/Artwork.md) cover the featured listings. [Sri Lankan cinema pages](https://fdfs.lk/theatres/regal-gampaha) supply dated showtimes and starting fares for ten venues. The [cinema view](https://velora-pulz27.vercel.app/#cinemas) includes sources, time checked and local price ranges. Use **Book on BookMyShow** to confirm availability, select the venue and pay the seller. **Try demo seats** keeps the booking inside VELORA. Seat maps, payment, ticket issuance and admission here are simulated. The VELORA mark is a local SVG.
 
