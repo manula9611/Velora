@@ -493,14 +493,19 @@ export default function Cinema() {
     if (d) localStorage.setItem('velora-language', language)
   }, [language, !!d])
   async function setLanguage(next: import('./i18n').Language) {
+    // A reload can interrupt the dictionary download immediately after a guest selects a language.
+    if (!d?.user) localStorage.setItem('velora-language', next)
     if (next !== 'English') {
       try {
         await loadMessages()
       } catch {
+        if (!d?.user && localStorage.getItem('velora-language') === next)
+          localStorage.setItem('velora-language', language)
         toast(tr('Connection lost'))
         return
       }
     }
+    if (!d?.user && localStorage.getItem('velora-language') !== next) return
     if (d?.user && !(await act('profile', { language: next }))) return
     pickLanguage(next)
   }

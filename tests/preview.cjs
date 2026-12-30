@@ -13,7 +13,7 @@ const env = {
   VELORA_ADMIN_UID: '',
   VELORA_DEMO_PASSWORD: '',
   VELORA_ADMIN_PASSWORD: '',
-  VELORA_SQLITE: path.join(dir, 'e2e-' + Date.now() + '.sqlite'),
+  VELORA_SQLITE: path.join(dir, 'e2e-' + Date.now() + '-' + process.pid + '.sqlite'),
   TEST_URL: 'http://127.0.0.1:' + port + '/',
 }
 const args = [require.resolve('next/dist/bin/next'), 'start', '-H', '127.0.0.1', '-p', port]

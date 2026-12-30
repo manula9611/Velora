@@ -755,7 +755,9 @@ function TicketView({ booking: b }: { booking: Booking }) {
   useEffect(() => {
     if (active)
       import('qrcode')
-        .then((mod) => mod.toDataURL(b.id, { width: 360, margin: 4, errorCorrectionLevel: 'M' }))
+        .then(({ default: qrCode }) =>
+          qrCode.toDataURL(b.id, { width: 360, margin: 4, errorCorrectionLevel: 'M' }),
+        )
         .then(render)
         .catch(() => toast('QR unavailable. Use the reference at the entrance.'))
   }, [active, b.id])
