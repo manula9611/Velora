@@ -160,28 +160,27 @@ export function localDate(key: string, clock = '00:00') {
 export function clock(time: number) {
   return new Date(time + 330 * minute).toISOString().slice(11, 16)
 }
-const shortDate = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Colombo',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-})
-const longDate = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Colombo',
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-})
+// The translation catalogue expects these English abbreviations. Use the
+// same local day as the schedule, even when the visitor lives abroad.
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec']
 export function dateLabel(time: number | string, year = false) {
   const stamp = typeof time === 'string' ? localDate(time) : time
-  return Number.isFinite(stamp) ? (year ? longDate : shortDate).format(stamp) : 'Invalid date'
+  const date = new Date(stamp + 330 * minute)
+  if (Number.isNaN(date.getTime())) return 'Invalid date'
+  const dayName = weekdays[date.getUTCDay()]
+  const dayMonth = date.getUTCDate() + ' ' + months[date.getUTCMonth()]
+  return year ? dayName + ', ' + dayMonth + ' ' + date.getUTCFullYear() : dayName + ' ' + dayMonth
 }
 export function finish(s: Screening) {
   return clock(s.end) + (dateKey(s.end) !== dateKey(s.start) ? ' · ' + dateLabel(s.end) : '')
 }
-const amounts = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
-export const money = (amount: number) => 'LKR ' + amounts.format(amount)
+let amounts: Intl.NumberFormat | undefined
+export function money(amount: number) {
+  if (Number.isSafeInteger(amount)) return 'LKR ' + String(amount).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  amounts ??= new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+  return 'LKR ' + amounts.format(amount)
+}
 export const duration = (n: number) => (n ? Math.floor(n / 60) + 'h ' + (n % 60) + 'm' : 'TBC')
 export function range(n: number) {
   return Array.from({ length: n }, (_, i) => i)

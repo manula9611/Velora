@@ -48,6 +48,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "esbuild": "^0.28.2",
+    "preact": "10.29.8",
     "prettier": "^3.10.3",
     "sharp": "latest",
     "tsx": "latest",

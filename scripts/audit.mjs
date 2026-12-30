@@ -1,0 +1,100 @@
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { createRequire } from 'node:module'
+import { pathToFileURL } from 'node:url'
+import { createServer } from 'node:net'
+import { chromium } from '@playwright/test'
+
+// Keep the optional audit tools outside the dependencies shipped to Vercel.
+const modules = createRequire(resolve(process.env.AUDIT_TOOLS || 'tmp/lighthouse', 'package.json'))
+const { default: lighthouse } = await import(pathToFileURL(modules.resolve('lighthouse')))
+const [target, directory, runs = '10', ...browsers] = process.argv.slice(2)
+if (!target || !directory || !Number.isSafeInteger(+runs) || +runs < 1)
+  throw Error('Expected a URL, a new output directory and a positive run count')
+const url = new URL(target).href
+const paths = {
+  chrome: [
+    process.env.CHROME_PATH,
+    join(process.env.LOCALAPPDATA || '', 'Google/Chrome/Application/chrome.exe'),
+    join(process.env.ProgramFiles || '', 'Google/Chrome/Application/chrome.exe'),
+  ],
+  edge: [
+    process.env.EDGE_PATH,
+    join(process.env['ProgramFiles(x86)'] || '', 'Microsoft/Edge/Application/msedge.exe'),
+    join(process.env.ProgramFiles || '', 'Microsoft/Edge/Application/msedge.exe'),
+  ],
+}
+const batch = browsers.length ? browsers : ['chrome', 'edge']
+const executables = batch.map((name) => {
+  const path = paths[name]?.find((p) => p && existsSync(p))
+  if (!path) throw Error('Set the executable path for ' + name)
+  return { name, path }
+})
+if (existsSync(directory)) throw Error('Use a fresh results directory')
+mkdirSync(directory, { recursive: true })
+const save = (file, data) => writeFileSync(join(directory, file + '.json'), JSON.stringify(data))
+const wait = (n) => new Promise((resolve) => setTimeout(resolve, n))
+const results = []
+for (const { name, path } of executables) {
+  const socket = createServer()
+  await new Promise((resolve, reject) => socket.on('error', reject).listen(0, '127.0.0.1', resolve))
+  const { port } = socket.address()
+  await new Promise((resolve) => socket.close(resolve))
+  const browser = await chromium.launch({
+    executablePath: path,
+    args: ['--remote-debugging-port=' + port, '--remote-debugging-address=127.0.0.1'],
+  })
+  try {
+    const version = browser.version()
+    console.log(name, version)
+    // Let the empty profile finish initialising without visiting the site.
+    await wait(6500)
+    for (let n = 1; n <= Number(runs); n++) {
+      const { lhr } = await lighthouse(url, { port, logLevel: 'error' })
+      const id = name + '-' + n
+      save(id, lhr)
+      if (
+        lhr.runtimeError ||
+        lhr.finalDisplayedUrl !== url ||
+        lhr.audits['http-status-code'].score !== 1
+      )
+        throw Error('Invalid navigation in ' + id)
+      const metric = (key) => Math.round(lhr.audits[key].numericValue)
+      const score = (key) => Math.round(100 * lhr.categories[key].score)
+      const row = {
+        id,
+        browser: version,
+        version: lhr.lighthouseVersion,
+        performance: score('performance'),
+        accessibility: score('accessibility'),
+        practices: score('best-practices'),
+        seo: score('seo'),
+        lcp: metric('largest-contentful-paint'),
+        tbt: metric('total-blocking-time'),
+        cls: lhr.audits['cumulative-layout-shift'].numericValue,
+        bytes: metric('total-byte-weight'),
+        benchmark: lhr.environment.benchmarkIndex,
+      }
+      results.push(row)
+      save('summary', results)
+      console.log(
+        id,
+        row.performance,
+        'LCP',
+        row.lcp,
+        'TBT',
+        row.tbt,
+        'CLS',
+        row.cls,
+        'bytes',
+        row.bytes,
+        'CPU',
+        row.benchmark,
+      )
+      if (n < Number(runs)) await wait(2000)
+    }
+  } finally {
+    await browser.close()
+  }
+}
+if (results.some((r) => r.performance <= 95)) process.exitCode = 1

@@ -3,9 +3,23 @@ import test, { before } from 'node:test'
 import { loadMessages, translate, languageName, languageCode, formatMessage } from '../app/i18n'
 import messages from '../app/messages.json'
 import { catalogue } from '../lib/seed'
-import { dateLabel } from '../lib/model'
+import { dateLabel, money, localDate } from '../lib/model'
 
 before(loadMessages)
+
+test('Booking dates cross midnight in Colombo and keep the translated label format', () => {
+  const stamp = localDate('2027-01-01')
+  assert.equal(dateLabel(stamp - 1), 'Thu 31 Dec')
+  assert.equal(dateLabel(stamp, true), 'Fri, 1 Jan 2027')
+  assert.equal(dateLabel('2027-09-01'), 'Wed 1 Sept')
+  assert.equal(dateLabel('invalid'), 'Invalid date')
+})
+
+test('Whole rupees and split costs use the same grouping and rounding rules', () => {
+  const expected = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+  for (const price of [0, 300, 4200, 1200000, 4000 / 3, 275.5, -1200])
+    assert.equal(money(price), 'LKR ' + expected.format(price))
+})
 
 test('Every translation preserves the placeholders and uses the intended script', () => {
   const variables = (s: string) => s.match(/\{\w+\}/g)?.sort() ?? []

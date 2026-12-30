@@ -79,6 +79,8 @@ The app uses hash navigation, tabs and dialogs to group the 40 planned views.
 
 Install the test browsers with `npx playwright install chromium firefox`. These suites do not require hosted credentials. Competition results and screenshots are written to `tmp/competition`. Language screenshots and sample PDF tickets are written to `tmp/locales`.
 
+Run the [mobile Lighthouse checks](docs/Verification.md#mobile-performance) after deploying. The audit saves every Chrome and Edge report and returns a failure when any performance score is 95 or lower.
+
 See [Architecture and API](docs/Architecture.md) and [Verification](docs/Verification.md) for design choices, tested behavior and remaining limitations.
 
 ## Credits

@@ -4,8 +4,8 @@ import { renderToString } from 'react-dom/server'
 import { site, themeScript } from '../app/site'
 import Cinema from '../app/cinema'
 
-// All screens live at one URL. Ship the React tree without a second router.
-// Follow only static imports so booking, admin and translations stay lazy.
+// Only the standalone browser bundle needs a renderer. Next and the build
+// still use React for server rendering and development.
 async function buildClient() {
   const {
     metafile: { outputs },
@@ -15,6 +15,12 @@ async function buildClient() {
     publicPath: '/cinema',
     entryNames: '[name]-[hash]',
     platform: 'browser',
+    alias: {
+      'react-dom/client': 'preact/compat/client',
+      'react-dom': 'preact/compat',
+      'react/jsx-runtime': 'preact/jsx-runtime',
+      react: 'preact/compat',
+    },
     target: 'es2022',
     format: 'esm',
     minify: true,

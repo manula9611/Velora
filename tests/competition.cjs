@@ -666,7 +666,13 @@ async function browser() {
     await browser()
   } finally {
     const build = fs.readFileSync('.next/BUILD_ID', 'utf8').trim()
-    const revision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+    // git archive expands this marker so the suite also runs from the source ZIP.
+    const archived = '$Format:%H$'
+    const revision = /^[0-9a-f]{40,64}$/.test(archived)
+      ? archived
+      : fs.existsSync('.git')
+        ? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
+        : 'unversioned'
     fs.writeFileSync(
       out + '/results.json',
       JSON.stringify({ build, revision, at: new Date(), evidence }, null, 2),
