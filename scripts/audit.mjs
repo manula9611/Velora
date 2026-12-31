@@ -34,8 +34,7 @@ const executables = batch.map((name) => {
 if (existsSync(directory)) throw Error('Use a fresh results directory')
 mkdirSync(directory, { recursive: true })
 const save = (file, data) => writeFileSync(join(directory, file + '.json'), JSON.stringify(data))
-// Lighthouse's simulated blocking time can include work outside JavaScript.
-// Keep the main thread timings without saving the page content from the trace.
+// Keep task timings without retaining page content from the trace.
 function mainThreadTasks(events) {
   const renderer =
     events.find((e) => e.name === 'largestContentfulPaint::Candidate') ??
@@ -46,8 +45,7 @@ function mainThreadTasks(events) {
     .map(({ name, ts, dur, tdur }) => ({ name, ts, dur, tdur }))
 }
 const wait = (n) => new Promise((resolve) => setTimeout(resolve, n))
-// A slow run can coincide with paging. Keep the samples with the result
-// so timing outliers can be investigated without filtering any scores.
+// Memory samples help explain slow runs when the host is paging.
 async function audit(port) {
   let available = freemem()
   let resident = process.memoryUsage.rss()

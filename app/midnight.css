@@ -666,7 +666,6 @@ dialog > div > .between:first-child {
   .tabs button {
     font-family: var(--head);
   }
-  /* Reuse the same size and weight for labels across the mobile home page. */
   .bar .language-picker,
   .hero .kicker,
   .quick-show .between:first-child,
@@ -706,8 +705,7 @@ dialog > div > .between:first-child {
     padding-top: 220px;
     padding-bottom: 18px;
   }
-  /* On phones the show card follows the title in normal flow. Avoid measuring
-     the copy as a flex item and then sizing it again once the font is ready. */
+  /* Normal flow avoids a second flex sizing pass when the title font loads. */
   main[data-view='home'] .hero-content {
     display: block;
     height: auto;

@@ -2,7 +2,6 @@
 import { formatMessage, useText } from './i18n'
 import { PreviewButton } from './seat-view'
 import { splitCost } from '../lib/outings'
-import { Copy } from 'lucide-react'
 import { keepPass } from './wallet'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import {
@@ -10,6 +9,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  Copy,
   Download,
   CalendarPlus,
   LockKeyhole,

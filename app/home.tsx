@@ -42,7 +42,6 @@ import {
 const featureOrder = new Map(['lk02', 'lk01', 'lk00', 'lk03'].map((id, i) => [id, i]))
 const byProgramme = new WeakMap<Data, Movie[]>()
 export function showing(d: Data) {
-  // The feature, shelf and filters all read the same programme until the next refresh.
   const cached = byProgramme.get(d)
   if (cached) return cached
   const next = upcomingByFilm(d)
@@ -223,8 +222,7 @@ export function Feature({ movies, opening }: { movies: Movie[]; opening?: ReactN
 export function Home({ firstVisit }: { firstVisit: boolean }) {
   const { d, t } = useApp()
   const [tab, set] = useState(0)
-  // Let the featured show paint before laying out the shelf on small screens.
-  // Returning to the page needs the full list immediately for scroll restoration.
+  // Back navigation needs the full shelf height to restore the scroll position.
   const [ready, setReady] = useState(() => !firstVisit || !matchMedia('(max-width: 767px)').matches)
   useEffect(() => {
     if (!ready) setReady(true)
@@ -297,8 +295,7 @@ function useNearViewport(initial: boolean, margin: number) {
 }
 function Outings({ films, firstVisit }: { films: Movie[]; firstVisit: boolean }) {
   const tr = useText()
-  // Keep the next link in the tab order. Its artwork and the panels below it
-  // can wait until the reader scrolls near the banner or focuses the link.
+  // The banner stays in the tab order even before its artwork loads.
   const { anchor, ready, reveal } = useNearViewport(
     !firstVisit || !matchMedia('(max-width: 767px)').matches,
     300,

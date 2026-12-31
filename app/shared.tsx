@@ -45,12 +45,11 @@ export const wide = (m: Movie) =>
     : ((m.art >= 0 && m.art < 4) || (m.art >= 100 && m.art <= 103)) && !m.posterId
       ? '/art/wide-' + m.art + '.webp'
       : poster(m)
-// Seat previews and programme cards never need the full desktop backdrop.
 export function previewArt(m: Movie) {
   const src = wide(m)
   return src.startsWith('/art/wide-') ? src.replace('/art/wide-', '/responsive/preview-') : src
 }
-// The portrait crop needs fewer pixels. Keep staff uploads on the artwork route.
+// Only bundled backdrops have a mobile crop.
 export function Backdrop({ src }: { src: string }) {
   const mobile = src.startsWith('/art/wide-')
     ? src.replace('/art/', '/responsive/').replace('.webp', '.avif')
@@ -280,8 +279,7 @@ export function Movies({
       expand(true)
       return
     }
-    // Native lazy loading can fetch the entire horizontal strip on a phone.
-    // Keep titles and actions in the tab order and load artwork one card ahead.
+    // Native lazy loading can fetch the whole strip. Defer images only, so every title stays focusable.
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {

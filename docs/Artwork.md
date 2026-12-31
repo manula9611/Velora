@@ -31,41 +31,17 @@ The December 2026 catalogue in `lib/films.json` uses film facts and publicity ar
 
 Film artwork belongs to the respective rights holders. These links record the sources. Confirm reuse rights before commercial distribution.
 
-## Legacy demo artwork
+## Demo posters and banners
 
-The earlier fictional titles and original illustrations remain available for historical orders and the staff demo picker. Their production notes follow.
+The staff editor offers 24 posters for fictional films. Older bookings still refer to these images by number. Keep those numbers stable when updating the catalogue.
 
-## Feature
+| Files in `public/art/` | Where they appear |
+| --- | --- |
+| `film-0.webp` through `film-23.webp` | Staff poster picker and historical bookings |
+| `wide-0.webp` through `wide-3.webp` | Banners for the first four demo films |
 
-Use case: ads-marketing. A premium original theatrical movie banner background still for a big budget science-fiction adventure. Ultra wide panoramic 2.8:1 horizontal framing, photorealistic live action, edge to edge, completely textless. Dramatic medium close portrait of a rugged young adult South Asian male pilot with tousled black windswept hair and dark stubble, determined expression, side profile turned to the LEFT looking into the distance, wearing a battered charcoal high-tech flight exosuit with a large metallic neck ring and a few amber lights, no helmet. Keep his face precisely at 72% across and 45% down the frame, show head and shoulders, head within the middle 65% of the image height. Vivid orange rim light catches the outline of his hair and face, moody deep teal shadows. Behind him to his right an ENORMOUS dark eclipsed planet with a brilliant thin fiery golden crescent arcs above the horizon in a hazy dusk sky. A tiny fleet of sharply detailed futuristic angular aircraft trailing vapor in formation flying through orange backlit dramatic clouds in the middle distance at center. Below, a vast rugged mountain landscape with a distant sci-fi outpost and tiny glowing lights. The left third is dark midnight blue atmospheric storm cloud shadow, natural quiet negative space. Epic scale, a beautifully art-directed blockbuster film poster, rich cinematic color grading, amber light against petrol blue, sharp focus, subtle film grain. No text, no letters, no graphics or borders, no title, no logos.
+## Updating the images
 
-## Other features
+Edit the source files in `public/art/`. The [image build](../scripts/responsive.mjs) writes small posters, seat previews and mobile crops to `public/responsive/` during `npm run dev` and `npm run build`. Adjust the crop position in the script if the subject falls outside the phone view.
 
-A square film festival promotional triptych, three equal panoramic widescreen movie stills stacked vertically, each one is a 3:1 horizontal background banner, each takes EXACTLY one third of the height, no gaps or margins, edge to edge. All subjects to the RIGHT side of the frame, leave the left third atmospheric negative space. Dramatic cinematic realism, high-end blockbuster films, strong contrasts, gorgeous color grading. No typography, no logos, no titles, no letters.
-TOP THIRD: live action street racing action movie, glossy red retro Japanese sports car speeding toward the camera drifting through rain on neon lit Tokyo streets, the car on the right facing left, trails of red light, wet asphalt, city at midnight, black and red. 
-MIDDLE THIRD: astronaut in white spacesuit suspended floating facing left over an icy planet in space, astronaut on right, enormous luminous icy blue glowing rings swirling diagonally around a planet, a breathtaking space odyssey, indigo and cobalt. 
-BOTTOM THIRD: a gentle pastel tropical indie romance. Sunlit amber light on an attractive young Sri Lankan man in a white linen shirt and beautiful young Sri Lankan woman in yellow sundress with long black hair, couple smiling, faces close together look lovingly into each other's eyes, both on right of frame, in a meadow surrounded by some yellow wildflowers against a pale peach sunset. Cinematic. No text. No gutters or borders. Three equally tall horizontal strips.
-
-## First poster sheet
-
-A single print-ready artwork atlas for an original film festival. EXACT regular contact sheet of twelve beautifully finished individual movie posters laid out in a perfect 4 COLUMN x 3 ROW grid (4 posters across, 3 posters down). Overall sheet portrait ratio 8:9. Every poster has EXACTLY equal width and height, in portrait 2:3 format, flush against each other with ZERO gutters, NO lines, NO gaps, NO frames, NO external margins. Edge to edge full bleed. Each movie has distinctive high-end art directed key art, faces, striking composition, dramatic lighting and a unique color scheme. Rich contrast. Centered stylized beautifully typeset LARGE title near the LOWER quarter of each poster, with diverse fonts to suit each genre. Only the movie title, no other text, no credits, no numbers or logos. Professional polished theatrical one-sheet releases, convincing photorealism unless animation specified. The TWELVE posters are as follows, left to right:
-Top row:
-"NIGHTFALL" dramatic backlit profile of handsome young South Asian male pilot with windswept black hair and stubble wearing a dark flight suit looking left, golden eclipsed planet, fighter jets, teal and amber sky above mountains.
-"DRIFT" handsome intense man looking down over red racing car drifting on a rainy Tokyo street, red neon, red and black kinetic action, italic title.
-"ORBIT" lone white astronaut floating in a cosmic deep indigo blue sky, enormous luminous icy blue glowing rings around a planet, a breathtaking space odyssey.
-"After Rain" warm indie romance sunlit smiling young Sri Lankan man and woman facing each other close-up, yellow wildflowers, painterly pastel peach sunset, elegant script.
-Middle row:
-"THE WILDWOOD" lush colorful 3d animated family fantasy, cute furry orange fox and tiny blue kid bird in an enchanted bright green forest.
-"RED TIDE" fierce lead woman closeup looking back, bob haircut, red blood moon over turbulent sea at night, black and intense crimson graphic thriller.
-"SIGNAL" mysterious radio mast and a lone hiker in misty pine mountains, green fog with a ray of red light.
-"THE LAST OVER" cheerful Sri Lankan cricket players in blue on a golden stadium field, comedy, bold yellow title.
-Bottom row:
-"NIGHT TRAIN" locomotive in dark blue fog, detective with a fedora.
-"LOTUS" beautiful Sri Lankan woman in a magenta sari, historic epic biography.
-"MIDNIGHT RUN" running man on a rooftop in Bangkok, purple and lilac skyline.
-"PAPER BOATS" a watercolor animated red paper boat on a turquoise river with a little bear in it. 
-IMPORTANT: FOUR across, THREE down, exact alignment, no gutters.
-
-## Second poster sheet
-
-undefined
+Staff uploads use a separate artwork URL. Choosing a demo poster in the editor replaces the film’s uploaded poster and backdrop.

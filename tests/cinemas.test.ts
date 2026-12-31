@@ -1,20 +1,22 @@
 import test from 'node:test'
-import { request } from '../lib/service'
-import { transaction } from '../lib/db'
-import { type Data, type Hold, type Booking, day } from '../lib/model'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
-import { type DB, get, list, save } from '../lib/db'
+import { request } from '../lib/service'
+import { type DB, get, list, save, transaction } from '../lib/db'
 import {
+  type Booking,
+  type Data,
+  type Hall,
+  type Hold,
+  type Movie,
   type Screening,
   type Venue,
-  type Movie,
-  localDate,
   dateKey,
-  quote,
-  type Hall,
-  fits,
+  day,
   finish,
+  fits,
+  localDate,
+  quote,
 } from '../lib/model'
 import { groupResults } from '../lib/planning'
 import { doubleFeatures } from '../lib/outings'

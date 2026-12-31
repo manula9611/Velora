@@ -124,7 +124,7 @@ test('Comparison offers separate blocks subject to the same budget and access ru
   assert.ok(seatOptions(h, s, 2, 4000, 0, 'Group', true).every((o) => o.seats.includes('A1')))
   assert.equal(seatOptions(h, s, 4, 3999).length, 0)
 })
-test('Screening assistant skips chained conflicts and respects exact cleanup boundaries', () => {
+test('Hall scheduling skips consecutive conflicts and allows a show when cleanup ends', () => {
   const later = shift(s.end + 10 * minute)
   assert.equal(hallSlot([s], h.id, later.start, 135).free, later.start)
   assert.equal(hallSlot([later, s], h.id, s.start, 135).free, later.end + 10 * minute)

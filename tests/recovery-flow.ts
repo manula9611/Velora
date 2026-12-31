@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import type { Booking, Data, Hold } from '../lib/model'
-import { dateKey, day } from '../lib/model'
+import { type Booking, type Data, type Hold, dateKey, day } from '../lib/model'
 import { transaction } from '../lib/db'
 import { Failure, request } from '../lib/service'
 
@@ -33,7 +32,7 @@ async function run() {
       mime: 'image/webp',
       content: readFileSync('public/art/wide-102.webp').toString('base64'),
     })
-    // Include an unexpired rate-limit record in the backup as well.
+    // Exercise the rate-limit table during restore.
     const attempt = await request('auth/login', '', {
       email: 'absent@velora.test',
       password: 'invalid',
@@ -61,7 +60,7 @@ async function run() {
     return
   }
 
-  // Recover the existing fixture sessions rather than signing in again.
+  // A restored session must work without a new login.
   const sessions = await transaction((db) => db('SELECT owner,id FROM sessions'))
   const session = (owner: string) => {
     const id = sessions.find((row) => row.owner === owner)?.id

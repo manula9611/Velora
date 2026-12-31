@@ -4,8 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { site } from '../app/site'
 import Cinema from '../app/cinema'
 
-// Only the standalone browser bundle needs a renderer. Next and the build
-// still use React for server rendering and development.
+// The Preact aliases apply only to the browser bundle. React renders the opening HTML.
 async function buildClient() {
   const {
     metafile: { outputs },
@@ -35,7 +34,6 @@ async function buildClient() {
   const entry = Object.keys(outputs).find((path) => outputs[path].entryPoint === 'app/client.tsx')
   if (!entry || !outputs[entry].cssBundle) throw Error('Missing cinema entry or stylesheet')
   const url = (path: string) => path.slice('public'.length)
-  // The film title is the only custom Latin face used on the mobile home page.
   const fonts = Object.keys(outputs).filter((path) =>
     /barlow-condensed-latin-700-normal-[\w-]+\.woff2$/.test(path),
   )

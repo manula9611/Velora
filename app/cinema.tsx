@@ -1,6 +1,5 @@
 'use client'
-import { lazy, Suspense } from 'react'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   House,
   Compass,
@@ -311,7 +310,7 @@ export default function Cinema() {
     if (d) localStorage.setItem('velora-language', language)
   }, [language, !!d])
   async function setLanguage(next: import('./i18n').Language) {
-    // A reload can interrupt the dictionary download immediately after a guest selects a language.
+    // Save the guest's choice before a reload can interrupt the download.
     if (!d?.user) localStorage.setItem('velora-language', next)
     if (next !== 'English') {
       try {
@@ -353,7 +352,6 @@ export default function Cinema() {
         offset.current = data.now - Date.now()
         tick(data.now)
         syncWallet(data)
-        // Signing out should keep the last language on this device.
         pickLanguage(preferred)
         set(data)
         setOffline(false)
@@ -386,7 +384,7 @@ export default function Cinema() {
     document.documentElement.dataset.theme = active
     if (d?.user) void act('profile', prefs)
   }
-  // Resolve the theme during hydration so parsing the opening screen never waits on storage.
+  // Read storage after the opening HTML has parsed.
   useLayoutEffect(() => {
     const mode = d?.user?.prefs.theme || localStorage.getItem('velora-theme') || 'dark'
     const active = resolveTheme(mode)
@@ -395,8 +393,7 @@ export default function Cinema() {
     document.documentElement.classList.toggle('contrast', !!d?.user?.prefs.contrast)
     document.documentElement.classList.toggle('reduce', !!d?.user?.prefs.motion)
   }, [d?.user?.id, d?.user?.prefs.theme, d?.user?.prefs.contrast, d?.user?.prefs.motion])
-  // Focus the new page in the same commit. A later frame can steal focus
-  // from someone who has already started navigating the seat map.
+  // Deferring focus by a frame can pull it away from the first selected seat.
   const displayed = useRef('')
   useLayoutEffect(() => {
     if (!d || displayed.current === url) return
@@ -430,7 +427,7 @@ export default function Cinema() {
       sign(null)
       find(false)
       clearTimeout(plannerRefresh)
-      // Let the planner paint once before recalculating matches from a new snapshot.
+      // Render the current matches before fetching fresh availability.
       if (changed && /^(double|together)(\?|$)/.test(hash)) plannerRefresh = setTimeout(update, 300)
       else void update()
     }
