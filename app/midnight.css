@@ -679,6 +679,7 @@ dialog > div > .between:first-child {
     font-size: 12px;
   }
   .home .promos h3,
+  .bar .brand,
   footer .brand {
     font-size: 16px;
   }
@@ -705,6 +706,12 @@ dialog > div > .between:first-child {
     padding-top: 220px;
     padding-bottom: 18px;
   }
+  /* On phones the show card follows the title in normal flow. Avoid measuring
+     the copy as a flex item and then sizing it again once the font is ready. */
+  main[data-view='home'] .hero-content {
+    display: block;
+    height: auto;
+  }
   .hero {
     contain: layout;
   }
@@ -720,6 +727,7 @@ dialog > div > .between:first-child {
     background: linear-gradient(0deg, #060608 0%, #060608 35%, #060608d4 48%, #06060822 77%, #06060818);
   }
   .hero h1 {
+    display: block;
     font-size: clamp(41px, 12.6vw, 70px);
     margin: 0 0 12px;
   }
@@ -745,6 +753,7 @@ dialog > div > .between:first-child {
   .quick-show {
     position: static;
     width: 100%;
+    font-size: 12px;
     padding: 12px 14px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

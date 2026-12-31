@@ -40,15 +40,21 @@ import {
   LinkMore,
 } from './shared'
 const featureOrder = new Map(['lk02', 'lk01', 'lk00', 'lk03'].map((id, i) => [id, i]))
+const byProgramme = new WeakMap<Data, Movie[]>()
 export function showing(d: Data) {
+  // The feature, shelf and filters all read the same programme until the next refresh.
+  const cached = byProgramme.get(d)
+  if (cached) return cached
   const next = upcomingByFilm(d)
-  return d.movies
+  const films = d.movies
     .filter((m) => m.status === 'showing')
     .sort(
       (a, b) =>
         Number(next.has(b.id)) - Number(next.has(a.id)) ||
         (featureOrder.get(a.id) ?? 4) - (featureOrder.get(b.id) ?? 4),
     )
+  byProgramme.set(d, films)
+  return films
 }
 export function rank(d: Data, m: Movie) {
   const genres = d.orders
@@ -215,8 +221,6 @@ export function Feature({ movies, opening }: { movies: Movie[]; opening?: ReactN
   )
 }
 export function Home({ firstVisit }: { firstVisit: boolean }) {
-  const tr = useText()
-
   const { d, t } = useApp()
   const [tab, set] = useState(0)
   // Let the featured show paint before laying out the shelf on small screens.
@@ -225,10 +229,13 @@ export function Home({ firstVisit }: { firstVisit: boolean }) {
   useEffect(() => {
     if (!ready) setReady(true)
   }, [ready])
-  const films = showing(d),
-    future = d.movies.filter((m) => m.status === 'soon')
-  const rec = tab === 2 ? [...films].sort((a, b) => rank(d, b).score - rank(d, a).score) : []
-  const collection = [films, future, rec][tab]
+  const films = showing(d)
+  const collection =
+    tab === 1
+      ? d.movies.filter((m) => m.status === 'soon')
+      : tab === 2
+        ? [...films].sort((a, b) => rank(d, b).score - rank(d, a).score)
+        : films
   return (
     <>
       <div className="wrap home">
@@ -256,28 +263,7 @@ export function Home({ firstVisit }: { firstVisit: boolean }) {
               movies={collection.slice(0, 6)}
               reason={tab === 2 ? (m) => rank(d, m).reason : undefined}
             />
-            <a href="#double" className="double-banner">
-              <div className="double-heading">
-                <span className="kicker">{tr('Double feature')}</span>
-                <h2>{tr('Two films, one outing')}</h2>
-                <span className="row">
-                  {tr('Build your itinerary')} <ArrowRight size={18} />
-                </span>
-              </div>
-              <div className="double-art" aria-hidden="true">
-                {films.slice(0, 3).map((m) => (
-                  <img
-                    loading="lazy"
-                    decoding="async"
-                    fetchPriority="low"
-                    key={m.id}
-                    alt=""
-                    src={thumbnail(m)}
-                  />
-                ))}
-              </div>
-            </a>
-            <MoreFilms films={films} />
+            <Outings films={films} firstVisit={firstVisit} />
           </>
         ) : (
           <div className="pending-shelf" aria-hidden="true" />
@@ -286,10 +272,9 @@ export function Home({ firstVisit }: { firstVisit: boolean }) {
     </>
   )
 }
-function MoreFilms({ films }: { films: Movie[] }) {
-  const tr = useText()
+function useNearViewport(initial: boolean, margin: number) {
   const anchor = useRef<HTMLDivElement>(null)
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState(initial)
   useEffect(() => {
     if (ready) return
     if (!anchor.current || !('IntersectionObserver' in window)) {
@@ -303,14 +288,60 @@ function MoreFilms({ films }: { films: Movie[] }) {
           observer.disconnect()
         }
       },
-      { rootMargin: '500px 0px' },
+      { rootMargin: margin + 'px 0px' },
     )
     observer.observe(anchor.current)
     return () => observer.disconnect()
-  }, [ready])
+  }, [ready, margin])
+  return { anchor, ready, reveal: () => setReady(true) }
+}
+function Outings({ films, firstVisit }: { films: Movie[]; firstVisit: boolean }) {
+  const tr = useText()
+  // Keep the next link in the tab order. Its artwork and the panels below it
+  // can wait until the reader scrolls near the banner or focuses the link.
+  const { anchor, ready, reveal } = useNearViewport(
+    !firstVisit || !matchMedia('(max-width: 767px)').matches,
+    300,
+  )
   return (
     <>
-      <div className="promos" onFocus={() => setReady(true)}>
+      <a href="#double" className="double-banner" onFocus={reveal}>
+        <div className="double-heading">
+          <span className="kicker">{tr('Double feature')}</span>
+          <h2>{tr('Two films, one outing')}</h2>
+          <span className="row">
+            {tr('Build your itinerary')} <ArrowRight size={18} />
+          </span>
+        </div>
+        {ready && (
+          <div className="double-art" aria-hidden="true">
+            {films.slice(0, 3).map((m) => (
+              <img
+                loading="lazy"
+                decoding="async"
+                fetchPriority="low"
+                key={m.id}
+                alt=""
+                src={thumbnail(m)}
+              />
+            ))}
+          </div>
+        )}
+      </a>
+      {ready ? (
+        <MoreFilms films={films} />
+      ) : (
+        <div ref={anchor} className="more-films" aria-hidden="true" />
+      )}
+    </>
+  )
+}
+function MoreFilms({ films }: { films: Movie[] }) {
+  const tr = useText()
+  const { anchor, ready, reveal } = useNearViewport(false, 500)
+  return (
+    <>
+      <div className="promos" onFocus={reveal}>
         <a href="#mood">
           <Sparkles />
           <div>
@@ -351,11 +382,12 @@ function Recommendations({ films }: { films: Movie[] }) {
   const recent = useRecent('velora-recent')
   const history = recent.map((r) => d.movies.find((m) => m.id === r)).filter(Boolean) as Movie[]
   const demand = new Map<string, number>()
-  for (const s of schedule(d)) demand.set(s.movie, (demand.get(s.movie) || 0) + s.sold.length)
   const today = dateKey(d.now)
-  const upcoming = schedule(d)
-    .filter((s) => dateKey(s.start) === today)
-    .slice(0, 4)
+  const upcoming: Screening[] = []
+  for (const s of schedule(d)) {
+    demand.set(s.movie, (demand.get(s.movie) || 0) + s.sold.length)
+    if (upcoming.length < 4 && dateKey(s.start) === today) upcoming.push(s)
+  }
 
   return (
     <>
