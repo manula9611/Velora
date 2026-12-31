@@ -56,6 +56,38 @@ Require a successful command exit and a fresh `status` of `passed` in `tmp/recov
 
 This exercise covers a logical restore into a separate database in the same temporary cluster. It runs the same [read-only integrity query](../tests/cloud-recovery.sql) as the [managed Cloud SQL procedure](CloudRecovery.md). Cloud SQL backup availability, point-in-time recovery, cross-instance access, Firebase identities and production recovery times require independent verification.
 
+## Final production homepage
+
+**18 of 20 runs scored above 95. The deployment missed the consistency target.** The target requires every individual performance score to be at least 96.
+
+[Release 0a3962e](https://github.com/manula9611/Velora/commit/0a3962ec68e51e485e12313da191213152ada74ca72a06472a76aa9b41402f5b) · [Production homepage](https://velora-pulz27.vercel.app/) · 31 December 2026, 09:36:12 to 09:54:14 in Sri Lanka
+
+| Browser | Performance scores in order | Above 95 | Low | Median | Mean |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Chrome 158.0.8127.110 | 94, 100, 100, 100, 100, 100, 100, 100, 100, 100 | 9/10 | 94 | 100 | 99.4 |
+| Edge 159.0.4402.78 | 99, 100, 100, 100, 100, 100, 63, 100, 100, 100 | 9/10 | 63 | 100 | 96.2 |
+
+Chrome run 1 scored 94 with 265 ms of total blocking time. Edge run 7 scored 63 with 1372 ms of total blocking time.
+
+| Browser | Median LCP | Highest LCP | Median TBT | Highest TBT |
+| --- | ---: | ---: | ---: | ---: |
+| Chrome | 1319.5 ms | 1496 ms | 19.5 ms | 265 ms |
+| Edge | 1314.5 ms | 2783 ms | 23.5 ms | 1372 ms |
+
+LCP measures when the largest visible content appeared. TBT measures total blocking time. The 18 passing runs had a median blocking time of 18.5 ms. Both misses came on the first visit in a fresh browser profile. Edge run 1 also started fresh and scored 99. Profile main-thread work during startup and repeat on a quiet machine to distinguish application work from host delays. These measurements do not establish the cause.
+
+Accessibility, best practices and SEO scored 100 in all 20 audits. Cumulative layout shift was zero throughout.
+
+Lighthouse 13.0.1 ran in the installed Windows browsers with mobile simulation at 412 × 823, a 4× CPU slowdown and storage resets between navigations. Chrome ran ten times in one fresh profile. The Edge session stopped after six completed audits. The remaining four ran in a second fresh profile with the same browser version and settings. All completed measurements count, including each first navigation.
+
+The production alias resolved to `dpl_BNLoyj4zk3u2rTtz9zBw9Ehw1Db7` before and after testing. All 20 reports recorded HTTP 200 for the homepage and the same client script, `/cinema/client-ORBXMFH2.js`. These lab results cover the homepage and do not establish performance on physical phones or throughout checkout.
+
+To repeat the benchmark, follow the mobile performance setup below and choose a new output directory.
+
+```sh
+node --max-old-space-size=256 --optimize-for-size scripts/audit.mjs https://velora-pulz27.vercel.app/ tmp/production-mobile-0a3962e 10 chrome edge
+```
+
 ## Mobile performance
 
 Use installed Chrome and Edge on a quiet machine. The script checks the default Windows install locations. On other systems or for different installations, set `CHROME_PATH` and `EDGE_PATH` to the browser executables. Install Lighthouse locally outside the application dependencies.
