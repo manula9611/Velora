@@ -5,7 +5,19 @@ import { type Data, type Hold, type Booking, day } from '../lib/model'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { type DB, get, list, save } from '../lib/db'
-import { type Screening, type Venue, localDate, dateKey, quote, type Hall } from '../lib/model'
+import {
+  type Screening,
+  type Venue,
+  type Movie,
+  localDate,
+  dateKey,
+  quote,
+  type Hall,
+  fits,
+  finish,
+} from '../lib/model'
+import { groupResults } from '../lib/planning'
+import { doubleFeatures } from '../lib/outings'
 import { initialPages, publishPages } from '../lib/cinemas'
 import { locations, parseTheatre } from '../lib/cinema-source'
 import { catalogue } from '../lib/seed'
@@ -56,10 +68,17 @@ test('All cinemas preserve published fares, seller dates and times through a ref
     assert.equal(initialPages.length, 10)
     await publishPages(db, initialPages, now)
     await publishPages(db, initialPages, now)
-    const shows = await list<Screening>(db, 'shows'),
+    const published = await list<Movie>(db, 'movies'),
+      shows = await list<Screening>(db, 'shows'),
       halls = await list<Hall>(db, 'halls'),
       venues = await list<Venue>(db, 'venues')
     assert.equal(venues.length, 10)
+    assert.ok(venues.every((v) => !v.others?.length))
+    for (const m of films)
+      assert.deepEqual(
+        published.find((p) => p.id === m.id),
+        m,
+      )
     let expected = 0
     for (const page of initialPages) {
       const venue = venues.find((v) => v.source?.endsWith('/' + page.slug))!
@@ -71,16 +90,8 @@ test('All cinemas preserve published fares, seller dates and times through a ref
         expected++
         assert.equal(new URL(seller).hostname, 'lk.bookmyshow.com')
         assert.ok(seller.endsWith(dateKey(start).replaceAll('-', '')))
-        const movie = films.find((m) => m.listing === slug)
-        if (!movie) {
-          assert.ok(
-            venue.others!.some(
-              (o) =>
-                o.seller === seller && o.fare === price && o.start === start && o.format === format,
-            ),
-          )
-          continue
-        }
+        const movie = published.find((m) => m.listing === slug)
+        assert.ok(movie, 'Missing bookable film: ' + slug)
         const s = shows.find(
           (s) => s.hall === hall.id && s.start === start && s.movie === movie.id && s.format === format,
         )!
@@ -89,7 +100,7 @@ test('All cinemas preserve published fares, seller dates and times through a ref
         assert.equal(quote(hall, s.prices, ['C5', 'C6'])?.total, 2 * price)
       }
     }
-    assert.equal(shows.length + venues.reduce((n, v) => n + v.others!.length, 0), expected)
+    assert.equal(shows.length, expected)
     const page = initialPages[0]
     const first = page.sessions.find((s) => s[1] > now)!
     const old = shows.find((s) => s.start === first[1] && s.seller === first[4])!
@@ -112,6 +123,85 @@ test('All cinemas preserve published fares, seller dates and times through a ref
   } finally {
     local.close()
   }
+})
+
+test('A saved timetable can sell a previously external-only session without losing its newer offers', async () => {
+  process.env.DATABASE_URL = ''
+  process.env.VELORA_SQLITE = ':memory:'
+  process.env.VELORA_DEMO_PASSWORD = 'TestGuest01'
+  const session = (
+    await request('auth/login', '', { email: 'demo@velora.test', password: 'TestGuest01' })
+  ).session!
+  const state = async () => (await request('state', session, {}, 'GET')).result as Data
+  const page = initialPages[1]
+  const checked = Math.max(page.checked, Date.now()) + 1000
+  const date = dateKey(checked + 2 * day)
+  const start = localDate(date, '18:00')
+  const seller = 'https://lk.bookmyshow.com/buytickets/new-film/' + date.replaceAll('-', '')
+  const published = await transaction(async (db, now) => {
+    const v = (await list<Venue>(db, 'venues')).find((v) => v.source?.endsWith('/' + page.slug))!
+    const old = (await list<Screening>(db, 'shows')).filter((s) => s.hall === 'map-' + v.id)
+    const offer = { title: 'New film', start, seller, fare: 850, format: '2D' }
+    const saved: Venue = {
+      ...v,
+      checked,
+      others: [offer, { ...offer, start: now - day }],
+    }
+    await save(db, 'venues', saved)
+    await publishPages(db, [page], now)
+    await publishPages(db, [page], now)
+    const after = (await list<Screening>(db, 'shows')).filter((s) => s.hall === 'map-' + v.id)
+    assert.deepEqual(
+      after.filter((s) => s.seller !== seller),
+      old,
+    )
+    assert.equal(after.length, old.length + 1)
+    assert.equal((await get<Venue>(db, 'venues', v.id))?.checked, checked)
+    return after.find((s) => s.seller === seller)!
+  })
+  const data = await state()
+  const movie = data.movies.find((m) => m.id === published.movie)!
+  assert.equal(movie.title, 'New film')
+  assert.equal(movie.runtime, 0)
+  assert.equal(movie.language, 'TBC')
+  assert.equal(finish(published), 'TBC')
+  assert.ok(fits(published, '17:00', ''))
+  assert.ok(!fits(published, '17:00', '23:00'))
+  const filters = { date, movie: movie.id, people: 1, budget: 5000, venue: '' }
+  assert.equal(
+    groupResults(data, { ...filters, last: date, children: 0, from: '', until: '' }).results.length,
+    0,
+  )
+  assert.equal(doubleFeatures(data, { ...filters, breakMinutes: 0, access: false }).length, 0)
+  const held = (
+    await request('holds', session, { show: published.id, children: 0, seats: ['D8'], total: 850 })
+  ).result as Hold
+  // The next update supplies the missing film slug. The same reservation must survive.
+  await transaction((db, now) =>
+    publishPages(
+      db,
+      [
+        {
+          slug: page.slug,
+          checked: checked + 1,
+          titles: { 'new-film-tamil': movie.title },
+          sessions: [['new-film-tamil', start, '2D', 850, seller]],
+        },
+      ],
+      now,
+    ),
+  )
+  const refreshed = await state()
+  assert.equal(refreshed.hold?.id, held.id)
+  assert.equal(refreshed.movies.find((m) => m.listing === 'new-film-tamil')?.id, movie.id)
+  assert.equal(refreshed.shows.find((s) => s.id === published.id)?.language, 'Tamil')
+  const payment = (await request('payments', session, { id: held.id, outcome: 'Success' }))
+    .result as Booking
+  assert.equal(payment.total, 850)
+  assert.equal(payment.show, published.id)
+  const booked = await state()
+  assert.ok(booked.orders.some((b) => b.id === payment.id))
+  assert.deepEqual(booked.shows.find((s) => s.id === published.id)?.sold, ['D8'])
 })
 
 test('A fare update preserves existing holds and tickets but prevents new sales at the old fare', async () => {

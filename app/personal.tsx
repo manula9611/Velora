@@ -491,7 +491,7 @@ const topics: Record<string, string[][]> = {
   about: [
     [
       'Discover',
-      'VELORA shows published cinema times and starting prices from fdfs.lk. Use the ticket seller for real bookings. Seat maps, checkout and passes here are simulations.',
+      'Select a showtime, choose seats and complete checkout on VELORA. Your demo pass appears in My tickets. It is not valid for cinema entry.',
     ],
     ['Plan together', 'Compare times and group costs, then ask SmartSeat to find adjacent seats.'],
     [

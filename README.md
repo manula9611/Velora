@@ -4,6 +4,8 @@ A working cinema booking demo for Sri Lanka. Browse films from Sri Lankan listin
 
 [Open VELORA](https://velora-pulz27.vercel.app/) · [Project manual (PDF)](docs/competition/VELORA-Project-Manual.pdf) · [Competition presentation (PowerPoint)](docs/competition/VELORA-Competition.pptx)
 
+Select **Book tickets** on the homepage, choose a showtime and select **Choose seats**. Review your selection, sign in and complete the simulated payment in the same tab. Open **My tickets** to see your CinemaPass. This demo does not charge money or reserve seats at a cinema.
+
 Use the language selector in the header to choose English, සිංහල or தமிழ். A guest's choice stays in that browser. Once signed in, selecting a language also updates the profile. The catalogue keeps original titles and names. Staff-entered content appears as entered.
 
 ![VELORA home](docs/home.png)
@@ -84,7 +86,7 @@ The app uses hash navigation, tabs and dialogs to group the 40 planned views.
 | `npm test` | Domain and transaction tests in an isolated in-memory SQLite database |
 | `npm run test:recovery` | Run the [native PostgreSQL recovery rehearsal](docs/Verification.md#postgresql-recovery-rehearsal) with disposable local data. Requires the PostgreSQL server and command-line tools. |
 | `npm run build` | Production build |
-| `npm run test:cinemas` | Check the published timetable, ten venue pages, seller links and a simulated purchase against the advertised fare. |
+| `npm run test:cinemas` | Follow the homepage booking link, check ten venue schedules and complete a translated payment retry and ticket confirmation in one tab. |
 | `npm run test:browser` | After building, launch a disposable production server on port 3110 and exercise two browser sessions. Requires Microsoft Edge. Screenshots and test files go to `tmp/browser`. |
 | `npm run test:desktop` | Check a booking across installed Chrome and Edge in real desktop windows. Requires a graphical session. Uses a disposable local server on port 3119. See [device verification](docs/Verification.md#desktop-and-phone-checks). |
 | `npm run test:languages` | After building, check Sinhala and Tamil on four viewport widths in Edge. Uses port 3110. Run separately from the browser suite. |
@@ -102,5 +104,5 @@ See [Architecture and API](docs/Architecture.md) and [Verification](docs/Verific
 
 Next.js, React and TypeScript power the app. Styling uses native CSS. The server uses Node SQLite or Postgres.js. QRCode generates passes, jsQR reads them, and jsPDF handles downloads. Icons come from Lucide. Fontsource supplies Space Grotesk, Inter, Barlow Condensed, IBM Plex Mono and Noto Sans Sinhala and Tamil. Fonts and library licenses are included in the respective installed packages. Playwright and Sharp support testing.
 
-The [film catalogue and credits](docs/Artwork.md) cover the featured listings. [Sri Lankan cinema pages](https://fdfs.lk/theatres/regal-gampaha) supply dated showtimes and starting fares for ten venues. The [cinema view](https://velora-pulz27.vercel.app/#cinemas) includes sources, time checked and local price ranges. Use **Book on BookMyShow** to confirm availability, select the venue and pay the seller. **Try demo seats** keeps the booking inside VELORA. Seat maps, payment, ticket issuance and admission here are simulated. The VELORA mark is a local SVG.
+The [film catalogue and credits](docs/Artwork.md) cover the featured listings. [Sri Lankan cinema pages](https://fdfs.lk/theatres/regal-gampaha) supply dated showtimes and starting fares for ten venues. The [cinema view](https://velora-pulz27.vercel.app/#cinemas) includes sources, time checked and local price ranges. All available shows use VELORA’s own booking flow, including films whose runtime has yet to be published. Cinema availability, prices and admission are controlled by the venue. The VELORA mark is a local SVG.
 

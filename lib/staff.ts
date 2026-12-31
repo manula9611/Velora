@@ -221,7 +221,7 @@ export async function admin(db: DB, action: string, actor: User, p: Payload, now
       return log(h.name + ' · ' + h.rows + ' × ' + h.cols)
     }
     case 'showtimes': {
-      const m = films.find((f) => f.id === str(p.movie) && f.status === 'showing')
+      const m = films.find((f) => f.id === str(p.movie) && f.status === 'showing' && f.runtime > 0)
       const h = halls.find((v) => v.id === str(p.hall))
       check(
         m && h && (await get<Venue>(db, 'venues', h.venue))?.open,

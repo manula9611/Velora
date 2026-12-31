@@ -19,7 +19,7 @@ import { randomBytes } from 'node:crypto'
 import listings from './films.json'
 // Only the isolated competition databases use a fixed reference timetable.
 export const datedProgramme = process.env.VERCEL === '1' || process.env.VELORA_FIXTURES !== '1'
-export const programmeVersion = datedProgramme ? 'cinema-lk-1' : 'lk-2026-12'
+export const programmeVersion = datedProgramme ? 'cinema-lk-2' : 'lk-2026-12'
 export function catalogue(_now: number): Movie[] {
   return (listings as Movie[]).map((movie) => ({ ...movie }))
 }

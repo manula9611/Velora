@@ -270,20 +270,11 @@ export function SeatMap() {
       }
     >
       {s.seller && (
-        <aside className="provider-notice">
-          <div>
-            <strong>
-              {tr('From {amount}', { amount: tr(money(s.prices.Standard)) })} · {venue.name}
-            </strong>
-            <small>
-              {tr(
-                'These seats are simulated. The cinema confirms availability, seat classes and the final price.',
-              )}
-            </small>
-          </div>
-          <a href={s.seller} className="btn primary" target="_blank" rel="noopener noreferrer">
-            {tr('Book on BookMyShow')} ↗
-          </a>
+        <aside className="booking-notice">
+          <strong>
+            {tr('From {amount}', { amount: tr(money(s.prices.Standard)) })} · {venue.name}
+          </strong>
+          <small>{tr('This VELORA demo does not charge you or reserve seats at the cinema.')}</small>
         </aside>
       )}
       <Steps at={0} />
@@ -726,9 +717,9 @@ export function BookingFlow() {
           <>
             <Field label={tr('Simulated payment outcome')}>
               <select value={outcome} onChange={(e) => scenario(e.target.value)}>
-                <option>{tr('Success')}</option>
-                <option>{tr('Decline')}</option>
-                <option>{tr('Cancel')}</option>
+                <option value="Success">{tr('Success')}</option>
+                <option value="Decline">{tr('Decline')}</option>
+                <option value="Cancel">{tr('Cancel')}</option>
               </select>
             </Field>
             <p>{tr('Demo only. No card information is collected and no money changes hands.')}</p>
@@ -812,7 +803,7 @@ function TicketView({ booking: b }: { booking: Booking }) {
       'UID:' + b.id + '@velora.test',
       'DTSTAMP:' + stamp(now),
       'DTSTART:' + stamp(s.start),
-      'DTEND:' + stamp(s.end),
+      ...(s.end > s.start ? ['DTEND:' + stamp(s.end)] : []),
       'SUMMARY:' + escape(m.title),
       'LOCATION:' + escape(name),
       'END:VEVENT',
@@ -900,9 +891,11 @@ function TicketView({ booking: b }: { booking: Booking }) {
     >
       <div className="panel pass stack">
         <img src={previewArt(m)} alt="" className="pass-art" />
-        <div className="between">
+        <div className="between wraprow">
           <b className="gold">VELORA / CinemaPass</b>
-          <span className="tag">{tr(state)}</span>
+          <span className="tag">
+            {tr('DEMO PASS /')} {tr(state)}
+          </span>
         </div>
         <ScreeningInfo show={s.id} />
         <b>{tr(b.seats.join(' · '))}</b>

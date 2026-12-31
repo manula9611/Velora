@@ -393,7 +393,14 @@ function MovieEditor() {
               <div>
                 <h3>{m.title}</h3>
                 <small>
-                  {tr(m.status)} · {m.runtime} {tr('min ·')}{' '}
+                  {tr(m.status)} ·{' '}
+                  {m.runtime ? (
+                    <>
+                      {m.runtime} {tr('min ·')}
+                    </>
+                  ) : (
+                    <>{tr('TBC')} ·</>
+                  )}{' '}
                   {schedule(d).filter((s) => s.movie === m.id).length} {tr('upcoming')}
                 </small>
               </div>
@@ -402,9 +409,11 @@ function MovieEditor() {
               <a className="btn" href={'#admin/movies?edit=' + m.id}>
                 {tr('Edit')}
               </a>
-              <a className="link" href={'#admin/showtimes?movie=' + m.id}>
-                {tr('Schedule')}
-              </a>
+              {m.runtime > 0 && (
+                <a className="link" href={'#admin/showtimes?movie=' + m.id}>
+                  {tr('Schedule')}
+                </a>
+              )}
               {m.status !== 'archived' && (
                 <button
                   className="link danger"
@@ -638,7 +647,7 @@ function Programme({ data }: { data: StaffData }) {
 
   const { d, id, query, act, busy, toast } = useApp()
   const price = id === 'prices'
-  const films = d.movies.filter((m) => m.status === 'showing')
+  const films = d.movies.filter((m) => m.status === 'showing' && m.runtime > 0)
   const [date, setDate] = useState(query.get('date') || dateKey(d.now + day)),
     [hall, setHall] = useState(query.get('hall') || ''),
     [mid, setMovie] = useState(query.get('movie') || films[0]?.id)

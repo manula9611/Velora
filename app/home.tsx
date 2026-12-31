@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Info,
   MapPin,
   Sparkles,
   Star,
@@ -39,10 +40,16 @@ import {
   LinkMore,
 } from './shared'
 const featureOrder = new Map(['lk02', 'lk01', 'lk00', 'lk03'].map((id, i) => [id, i]))
-export const showing = (d: Data) =>
-  d.movies
+export function showing(d: Data) {
+  const next = upcomingByFilm(d)
+  return d.movies
     .filter((m) => m.status === 'showing')
-    .sort((a, b) => (featureOrder.get(a.id) ?? 4) - (featureOrder.get(b.id) ?? 4))
+    .sort(
+      (a, b) =>
+        Number(next.has(b.id)) - Number(next.has(a.id)) ||
+        (featureOrder.get(a.id) ?? 4) - (featureOrder.get(b.id) ?? 4),
+    )
+}
 export function rank(d: Data, m: Movie) {
   const genres = d.orders
     .filter((b) => !b.cancelled)
@@ -85,7 +92,7 @@ function NextShow({ movie }: { movie: Movie }) {
       </div>
       <div className="between">
         <strong>
-          {tr(clock(s.start))} <span>– {tr(finish(s))}</span>
+          {tr(clock(s.start))} {movie.runtime > 0 && <span>– {tr(finish(s))}</span>}
         </strong>
         <ArrowRight size={20} />
       </div>
@@ -100,7 +107,7 @@ function NextShow({ movie }: { movie: Movie }) {
             ? tr('From {amount}', { amount: tr(money(s.prices.Standard)) })
             : t('Standard') + ' · ' + tr(money(s.prices.Standard))}
         </span>
-        <b>{s.seller ? tr('View seats') : t('Choose seats')}</b>
+        <b>{t('Choose seats')}</b>
       </div>
     </a>
   )
@@ -149,13 +156,16 @@ export function Feature({ movies, opening }: { movies: Movie[]; opening?: ReactN
           </div>
           <p>{tr(m.synopsis)}</p>
           <div className="actions row">
-            <a className="btn primary" href={'#film/' + m.id}>
+            <a
+              className="btn primary"
+              href={upcomingByFilm(d).has(m.id) ? '#showtimes/' + m.id : '#showtimes'}
+            >
               <Ticket size={20} />
               {t('Book tickets')}
             </a>
-            <a className="btn glass" href={'#showtimes/' + m.id}>
-              <Clock3 size={19} />
-              {t('Showtimes')}
+            <a className="btn glass" href={'#film/' + m.id}>
+              <Info size={19} />
+              {tr('Details')}
             </a>
             <button
               className="btn glass icon"
@@ -414,14 +424,7 @@ export function Shows({ shows }: { shows: Screening[] }) {
               </b>
               <small>
                 {s.seller ? (
-                  <a
-                    className="source-link"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    href={venue.source}
-                  >
-                    fdfs.lk ↗
-                  </a>
+                  tr(hall.name)
                 ) : (
                   <>
                     {s.trailers} {tr('min trailers included')}
@@ -431,41 +434,31 @@ export function Shows({ shows }: { shows: Screening[] }) {
             </div>
             <div>
               <strong>
-                {tr(clock(s.start))} – {tr(finish(s))}
+                {tr(clock(s.start))}
+                {m.runtime > 0 && <> – {tr(finish(s))}</>}
               </strong>
               <small>{tr(dateLabel(s.start))}</small>
             </div>
             <div>
-              <b>{tr(money(s.prices.Standard))}</b>
-              {s.seller ? (
-                <small>{tr('Starting price')}</small>
-              ) : (
-                <small className={left < 10 ? 'gold' : ''}>
-                  {tr(
-                    left === 1
-                      ? 'One seat left'
-                      : left
-                        ? left + ' seats left'
-                        : s.held.length
-                          ? 'Fully held'
-                          : 'Sold out',
-                  )}
-                </small>
-              )}
-            </div>
-            {s.seller ? (
-              <div className="offer-actions">
-                <a className="btn" target="_blank" rel="noopener noreferrer" href={s.seller}>
-                  {tr('Book on BookMyShow')} ↗
-                </a>
-                {left > 0 && (
-                  <a className="source-link" href={'#seats/' + s.id}>
-                    {tr('Try demo seats')}
-                  </a>
+              <b>
+                {s.seller
+                  ? tr('From {amount}', { amount: tr(money(s.prices.Standard)) })
+                  : tr(money(s.prices.Standard))}
+              </b>
+              <small className={left < 10 ? 'gold' : ''}>
+                {tr(
+                  left === 1
+                    ? 'One seat left'
+                    : left
+                      ? left + ' seats left'
+                      : s.held.length
+                        ? 'Fully held'
+                        : 'Sold out',
                 )}
-              </div>
-            ) : left ? (
-              <a className="btn" href={'#seats/' + s.id}>
+              </small>
+            </div>
+            {left > 0 && venue.open ? (
+              <a className="btn primary" href={'#seats/' + s.id}>
                 {t('Choose seats')}
                 <ChevronRight size={16} />
               </a>

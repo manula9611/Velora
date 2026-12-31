@@ -141,7 +141,7 @@ export function Explore() {
       case 'Price':
         return Math.min(...next.map((s) => s.prices.Standard))
       case 'Release':
-        return -localDate(m.release)
+        return m.release ? -localDate(m.release) : Infinity
       case 'Next screening':
         return next[0]?.start || Infinity
       default:
@@ -304,24 +304,14 @@ function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
   const all = schedule(d).filter(
     (s) => (!mid || mid === s.movie) && (!vid || context(d, s).venue.id === vid),
   )
-  const offers = mid
-    ? []
-    : d.venues
-        .filter((v) => !vid || v.id === vid)
-        .flatMap((v) => (v.others || []).map((o) => ({ ...o, venue: v })))
-        .sort((a, b) => a.start - b.start)
-  const earliest = Math.min(all[0]?.start ?? Infinity, offers[0]?.start ?? Infinity)
   const [date, select] = useRemember(
       key + '-date',
-      query.get('date') || dateKey(Number.isFinite(earliest) ? earliest : d.now),
+      query.get('date') || dateKey(all[0]?.start ?? d.now),
     ),
     [from, start] = useRemember(key + '-from', ''),
     [until, end] = useRemember(key + '-until', '')
   const results = all.filter((s) => dateKey(s.start) === date && fits(s, from, until))
   const next = all.find((s) => dateKey(s.start) > date && fits(s, from, until))
-  const extra = until
-    ? []
-    : offers.filter((o) => dateKey(o.start) === date && (!from || clock(o.start) >= from))
   const published = d.venues.some((v) => v.source)
   return (
     <div className="stack">
@@ -362,7 +352,7 @@ function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
       </div>
       <div className="between wraprow">
         <small>
-          {results.length + extra.length}{' '}
+          {results.length}{' '}
           {tr(
             published
               ? 'screenings · Sri Lanka time · Starting prices'
@@ -376,30 +366,11 @@ function Schedule({ movie, venue }: { movie?: string; venue?: string }) {
         )}
       </div>
       {published && (
-        <small>{tr('End times are estimates. Confirm prices and availability with the seller.')}</small>
+        <small>
+          {tr('Choose seats and check out on VELORA. Bookings are simulated. End times are estimates.')}
+        </small>
       )}
-      {(results.length > 0 || extra.length === 0) && <Shows shows={results} />}
-      {extra.length > 0 && (
-        <section className="stack">
-          <h3>{tr('More screenings')}</h3>
-          {extra.map((o) => (
-            <article className="provider-notice" key={o.venue.id + o.title + o.start + o.format}>
-              <div>
-                <strong>
-                  {o.title} · {o.format}
-                </strong>
-                <small>
-                  {o.venue.name} · {tr(clock(o.start))} ·{' '}
-                  {tr('From {amount}', { amount: tr(money(o.fare)) })}
-                </small>
-              </div>
-              <a className="btn" href={o.seller} target="_blank" rel="noopener noreferrer">
-                {tr('Book on BookMyShow')} ↗
-              </a>
-            </article>
-          ))}
-        </section>
-      )}
+      <Shows shows={results} />
     </div>
   )
 }
@@ -472,7 +443,7 @@ export function Film() {
                 {tr('Directed by')} {tr(m.director)} {tr('· Starring')} {tr(m.cast)}
               </p>
               <p>
-                {tr('Released')} {tr(dateLabel(m.release, true))}{' '}
+                {tr('Released')} {tr(m.release ? dateLabel(m.release, true) : 'TBC')}{' '}
                 {m.subtitles !== 'Not listed' && (
                   <>
                     {tr('· Subtitles in')} {tr(m.subtitles)}
@@ -512,7 +483,7 @@ export function Film() {
                 >
                   {' '}
                   <Ticket />
-                  {tr('Showtimes')}
+                  {tr('Book tickets')}
                 </button>
               )}
               <button className="btn glass" onClick={() => save(m)}>
@@ -556,11 +527,7 @@ export function Venues() {
   const count = (id: string) => d.halls.filter((h) => h.venue === id).length
   const prices = new Map<string, number[]>()
   const locations = new Map(d.halls.map((h) => [h.id, h.venue]))
-  for (const cinema of d.venues)
-    prices.set(
-      cinema.id,
-      (cinema.others || []).map((o) => o.fare),
-    )
+  for (const cinema of d.venues) prices.set(cinema.id, [])
   for (const show of schedule(d))
     if (show.seller) prices.get(locations.get(show.hall)!)?.push(show.prices.Standard)
   const published = d.venues.some((v) => v.source)

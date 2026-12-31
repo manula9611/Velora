@@ -13,7 +13,7 @@ Build the app with `npm run build`. The [test commands](../README.md#development
 
 ## Two programmes
 
-`npm run test:cinemas` checks the ten published cinema pages, seller links, date-specific offers, simulated checkout and mobile translations in an isolated database. The seller confirms real availability, admission and prices.
+`npm run test:cinemas` follows **Book tickets** from the homepage, checks the internal seat links at ten cinemas and verifies the advertised fare in an isolated database. It declines a simulated payment in Sinhala and retries in Tamil, then checks for exactly one booking and a QR pass in the original tab.
 
 The competition suite uses a predictable local timetable. Four guests can see Eka Geyi Sokari in Gampaha, Hall 2 at 18:30. F7 through F10 cost LKR 4,000. The estimated finish of 20:35 leaves 25 minutes before the deadline and LKR 500 of the budget. Public screenings change over time. Use the date and price shown on the site.
 

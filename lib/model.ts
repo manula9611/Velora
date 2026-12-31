@@ -173,6 +173,7 @@ export function dateLabel(time: number | string, year = false) {
   return year ? dayName + ', ' + dayMonth + ' ' + date.getUTCFullYear() : dayName + ' ' + dayMonth
 }
 export function finish(s: Screening) {
+  if (s.end === s.start) return 'TBC'
   return clock(s.end) + (dateKey(s.end) !== dateKey(s.start) ? ' · ' + dateLabel(s.end) : '')
 }
 let amounts: Intl.NumberFormat | undefined
@@ -344,7 +345,7 @@ export function fits(s: Screening, from: string, until: string) {
   const d = dateKey(s.start)
   return (
     (!from || s.start >= localDate(d, from)) &&
-    (!until || s.end <= localDate(d, until) + (from && until < from ? day : 0))
+    (!until || (s.end > s.start && s.end <= localDate(d, until) + (from && until < from ? day : 0)))
   )
 }
 export function overlap(a: Screening, b: Screening) {

@@ -81,6 +81,7 @@ export function groupResults(d: Data, f: Filters) {
       s.cancelled ||
       s.withdrawn ||
       s.start <= d.now ||
+      s.end === s.start ||
       s.start < firstDay ||
       s.start >= afterLast ||
       (f.movie && s.movie !== f.movie)

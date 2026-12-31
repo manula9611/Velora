@@ -237,7 +237,12 @@ fs.mkdirSync(out, { recursive: true })
     await link(mobile, 'Manage booking').click()
     mobile.once('dialog', (d) => d.accept())
     await button(mobile, 'Cancel booking').click()
-    await mobile.getByText('Cancelled', { exact: true }).waitFor()
+    await mobile.getByText('DEMO PASS / Cancelled', { exact: true }).waitFor()
+    assert.equal(
+      await mobile.locator('.pass .code img').count(),
+      0,
+      'Cancelled ticket must hide its QR',
+    )
     console.log('Mobile registration, one-seat purchase and cancellation passed')
     assert.deepEqual(errors, [])
   } catch (e) {

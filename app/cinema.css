@@ -679,23 +679,13 @@ html:not(:lang(en)) header .desktop {
   font-variant-numeric: tabular-nums;
 }
 
-/* Keep the seller's checkout distinct from the seat simulator. */
-.provider-notice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 24px;
+.booking-notice {
   border: 1px solid var(--line);
   background: var(--panel);
-  padding: 18px 20px;
+  padding: 14px 18px;
   border-radius: 16px;
 }
-.provider-notice > div {
-  flex: 1 1 300px;
-  min-width: 0;
-}
-.provider-notice small {
+.booking-notice small {
   display: block;
   margin-top: 6px;
   line-height: 1.55;
@@ -705,20 +695,7 @@ html:not(:lang(en)) header .desktop {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.offer-actions {
-  display: grid;
-  text-align: center;
-  justify-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-.offer-actions .source-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-}
-.offer-actions .btn,
-.provider-notice .btn {
+.show .btn {
   text-align: center;
   white-space: normal;
   line-height: 1.4;
@@ -733,20 +710,11 @@ html:not(:lang(en)) header .desktop {
   overflow-wrap: anywhere;
 }
 @media (min-width: 1025px) {
-  .show:has(.offer-actions) {
+  .show {
     grid-template-columns: 1.25fr 1fr 0.9fr 0.82fr minmax(150px, 1fr);
   }
 }
 @media (max-width: 767px) {
-  .offer-actions {
-    gap: 2px;
-  }
-  .offer-actions .source-link {
-    min-height: 44px;
-  }
-  .provider-notice .btn {
-    width: 100%;
-  }
   .quick-show.listed .between:last-child {
     display: flex;
     grid-column: 1/-1;

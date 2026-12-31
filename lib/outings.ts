@@ -42,7 +42,14 @@ export function doubleFeatures(d: Data, plan: Outing) {
   const findSeats = valueSeats(people, budget, 0, access)
   const shows = d.shows
     .flatMap((s) => {
-      if (s.cancelled || s.withdrawn || s.start <= d.now || dateKey(s.start) !== date) return []
+      if (
+        s.cancelled ||
+        s.withdrawn ||
+        s.start <= d.now ||
+        s.end === s.start ||
+        dateKey(s.start) !== date
+      )
+        return []
       const ctx = context(d, s)
       if (!ctx.venue.open || ctx.movie.status !== 'showing' || (venue && ctx.venue.id !== venue))
         return []
