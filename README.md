@@ -2,11 +2,24 @@
 
 A working cinema booking demo for Sri Lanka. Browse films from Sri Lankan listings, find adjacent seats within a group budget, simulate checkout and verify a QR ticket at the door.
 
-[Open VELORA](https://velora-pulz27.vercel.app/)
+[Open VELORA](https://velora-pulz27.vercel.app/) · [Project manual (PDF)](docs/competition/VELORA-Project-Manual.pdf) · [Competition presentation (PowerPoint)](docs/competition/VELORA-Competition.pptx)
 
 Use the language selector in the header to choose English, සිංහල or தமிழ். A guest's choice stays in that browser. Once signed in, selecting a language also updates the profile. The catalogue keeps original titles and names. Staff-entered content appears as entered.
 
 ![VELORA home](docs/home.png)
+
+## Competition results
+
+On 31 December 2026, [application revision 0f10f8f](https://github.com/manula9611/Velora/commit/0f10f8f6c37418d373adaacf69b5b627e301945c2bbe5254662ef4ddaa6c420d) passed **80 of 80 competition cases** across 15 categories and **45 of 45 unit and service tests**. The Sinhala and Tamil checks covered 35 screens in each language.
+
+The production homepage scored **100 in all four Lighthouse categories on every run**. Lighthouse 13.0.1 simulated a mobile phone in the installed Windows browsers. Each series included its first navigation.
+
+| Browser | Runs above 95 | Lowest performance | Median largest contentful paint | Median total blocking time |
+| --- | ---: | ---: | ---: | ---: |
+| Chrome 158 | 10/10 | 100 | 1,317.5 ms | 15 ms |
+| Edge 159 | 10/10 | 100 | 1,310.5 ms | 8.5 ms |
+
+These measurements cover the public homepage. A separate local trial had one slow Chrome start. Physical phone testing and a managed Cloud SQL restore remain open. The [verification guide](docs/Verification.md) explains how to repeat the checks, including the local PostgreSQL restore.
 
 ## Run locally
 
