@@ -41,6 +41,8 @@ fs.mkdirSync(dir, { recursive: true })
     assert.equal(bad.status(), 404)
     await p.locator('.recovery h1').waitFor()
     await checkWidths('404')
+    await p.emulateMedia({ colorScheme: 'light' })
+    await p.evaluate(() => localStorage.setItem('velora-theme', 'system'))
     let release
     const wait = new Promise((resolve) => {
       release = resolve
@@ -50,7 +52,11 @@ fs.mkdirSync(dir, { recursive: true })
       await route.abort()
     })
     await p.goto(url, { waitUntil: 'domcontentloaded' })
-    await p.locator('.loader').waitFor()
+    assert.equal(
+      await p.locator('head script:not([type="module"]):not([defer]):not([async])').count(),
+      0,
+    )
+    await p.locator('html[data-theme="light"] .loader').waitFor()
     await shot('loading')
     const openingImage = await p.locator('.hero-img').elementHandle()
     release()
@@ -75,8 +81,11 @@ fs.mkdirSync(dir, { recursive: true })
     console.log('HTTP 404, broken links, initial loading, disconnect and retry passed')
     await p.setViewportSize({ width: 390, height: 844 })
     await p.goto(url + '#home')
+    await p.evaluate(() => localStorage.setItem('velora-theme', 'dark'))
     await p.reload()
     await p.locator('main[data-view="home"] .quick-show').waitFor()
+    assert.equal(await p.getAttribute('html', 'data-theme'), 'dark')
+    console.log('Non-blocking startup, system theme and saved override passed')
     const firstShelf = p.locator('.home > .shelf')
     await firstShelf.locator('.poster h3').first().waitFor()
     assert.equal(await p.locator('.pending-shelf').count(), 0)

@@ -71,6 +71,12 @@ const personal = [
   'failed',
   'admin',
 ]
+
+function resolveTheme(mode: string) {
+  if (mode === 'system') return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  return mode === 'light' ? 'light' : 'dark'
+}
+
 function Header({ search }: { search: () => void }) {
   const tr = useText()
 
@@ -375,24 +381,15 @@ export default function Cinema() {
   function appearance(prefs: Prefs) {
     const mode = prefs.theme || localStorage.getItem('velora-theme') || 'dark'
     localStorage.setItem('velora-theme', mode)
-    const resolved =
-      mode === 'system'
-        ? matchMedia('(prefers-color-scheme: light)').matches
-          ? 'light'
-          : 'dark'
-        : mode
-    color(resolved)
-    document.documentElement.dataset.theme = resolved
+    const active = resolveTheme(mode)
+    color(active)
+    document.documentElement.dataset.theme = active
     if (d?.user) void act('profile', prefs)
   }
-  useEffect(() => {
+  // Resolve the theme during hydration so parsing the opening screen never waits on storage.
+  useLayoutEffect(() => {
     const mode = d?.user?.prefs.theme || localStorage.getItem('velora-theme') || 'dark'
-    const active =
-      mode === 'system'
-        ? matchMedia('(prefers-color-scheme: light)').matches
-          ? 'light'
-          : 'dark'
-        : mode
+    const active = resolveTheme(mode)
     document.documentElement.dataset.theme = active
     color(active)
     document.documentElement.classList.toggle('contrast', !!d?.user?.prefs.contrast)

@@ -1,7 +1,7 @@
 import { build } from 'esbuild'
 import { readFile, writeFile } from 'node:fs/promises'
 import { renderToString } from 'react-dom/server'
-import { site, themeScript } from '../app/site'
+import { site } from '../app/site'
 import Cinema from '../app/cinema'
 
 // Only the standalone browser bundle needs a renderer. Next and the build
@@ -62,7 +62,6 @@ async function buildClient() {
 ${[...modules].map((path) => '<link rel="modulepreload" href="' + url(path) + '">').join('\n')}
 <script type="module" src="${url(entry)}"></script>
 ${fonts.map((path) => '<link rel="preload" as="font" fetchpriority="low" type="font/woff2" crossorigin href="' + url(path) + '">').join('\n')}
-<script>${themeScript}</script>
 <style>${css}</style>
 </head><body><div id="cinema">${markup}</div></body></html>`
   await writeFile('public/cinema.html', html)

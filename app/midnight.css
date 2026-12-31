@@ -705,6 +705,13 @@ dialog > div > .between:first-child {
     padding-top: 220px;
     padding-bottom: 18px;
   }
+  .hero {
+    contain: layout;
+  }
+  .feature-copy p,
+  .hero h1 {
+    text-wrap: wrap;
+  }
   .hero .hero-img {
     height: 384px;
     object-position: 50% 36%;
@@ -740,7 +747,7 @@ dialog > div > .between:first-child {
     width: 100%;
     padding: 12px 14px;
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     margin-top: 16px;
     gap: 4px 12px;
     border-radius: 13px;
@@ -830,8 +837,10 @@ dialog > div > .between:first-child {
   }
   .home .pending-shelf {
     min-height: 100vh;
-    align-items: start;
-    overflow: hidden;
+  }
+  main[data-view='home'] + footer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 200px;
   }
   .poster-next {
     font-size: 11px;

@@ -270,11 +270,7 @@ export function Home({ firstVisit }: { firstVisit: boolean }) {
             <MoreFilms films={films} />
           </>
         ) : (
-          <div className="posters shelf pending-shelf" aria-hidden="true">
-            {collection.slice(0, 6).map((film) => (
-              <div className="cover" key={film.id} />
-            ))}
-          </div>
+          <div className="pending-shelf" aria-hidden="true" />
         )}
       </div>
     </>
