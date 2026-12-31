@@ -63,13 +63,7 @@ export function Opening({ offline = false, retry }: { offline?: boolean; retry?:
           <OpeningMessage offline={offline} retry={retry} />
         </div>
       </section>
-      {!offline && (
-        <div className="wrap reel-shelf" aria-hidden="true">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} />
-          ))}
-        </div>
-      )}
+      {!offline && <div className="wrap reel-shelf" aria-hidden="true" />}
     </main>
   )
 }

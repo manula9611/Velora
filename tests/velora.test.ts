@@ -116,6 +116,19 @@ test('The nearest available screening ignores cancelled, full and past shows', (
     0,
   )
   assert.equal(nextScreenings({ ...data, now: s.start }).size, 0)
+  const closed = { ...h, id: 'closed-hall', venue: 'closed-venue' }
+  const mixed = nextScreenings({
+    ...data,
+    venues: [...data.venues, { ...data.venues[0], id: closed.venue, open: false }],
+    halls: [...data.halls, closed],
+    shows: [
+      { ...earlier, hall: closed.id },
+      { ...earlier, hall: 'missing' },
+      { ...earlier, withdrawn: true },
+      s,
+    ],
+  })
+  assert.equal(mixed.get(s.movie), s)
 })
 test('Comparison offers separate blocks subject to the same budget and access rules', () => {
   const options = seatOptions(h, s, 4, 4000)

@@ -15,6 +15,11 @@ import {
 
 export function nextScreenings(d: Data) {
   const next = new Map<string, Screening>()
+  const open = new Set(d.venues.filter((v) => v.open).map((v) => v.id))
+  const capacity = new Map<string, number>()
+  for (const hall of d.halls) {
+    if (open.has(hall.venue)) capacity.set(hall.id, hall.rows * hall.cols)
+  }
   for (const s of d.shows) {
     if (
       s.cancelled ||
@@ -23,13 +28,7 @@ export function nextScreenings(d: Data) {
       (next.get(s.movie)?.start ?? Infinity) <= s.start
     )
       continue
-    const h = d.halls.find((h) => h.id === s.hall)
-    if (
-      h &&
-      d.venues.some((v) => v.id === h.venue && v.open) &&
-      h.rows * h.cols > s.held.length + s.sold.length
-    )
-      next.set(s.movie, s)
+    if ((capacity.get(s.hall) ?? 0) > s.held.length + s.sold.length) next.set(s.movie, s)
   }
   return next
 }

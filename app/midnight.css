@@ -841,6 +841,7 @@ dialog > div > .between:first-child {
   }
   .home {
     gap: 17px;
+    contain: layout;
   }
   .home .pending-shelf {
     min-height: 100vh;

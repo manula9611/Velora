@@ -541,17 +541,24 @@ dialog > div > .between:first-child {
 }
 
 .reel-shelf {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 1.5vw;
+  --columns: 6;
+  --gutter: 1.5vw;
   margin-block: 85px 0;
-  max-height: 25vh;
-  overflow: hidden;
+  height: min(20vw, 25vh);
+  contain: strict;
 }
-.reel-shelf > div {
-  aspect-ratio: 2/3;
-  background: linear-gradient(105deg, var(--panel), var(--raised), var(--panel));
-  border-radius: 15px;
+.reel-shelf::before {
+  content: '';
+  display: block;
+  height: 100%;
+  background: linear-gradient(
+      90deg,
+      var(--panel),
+      var(--raised) 50%,
+      var(--panel) calc(100% - var(--gutter)),
+      transparent 0
+    )
+    left top / calc((100% + var(--gutter)) / var(--columns)) 100% repeat-x;
   opacity: 0.7;
 }
 .bill-toggle {
@@ -631,8 +638,9 @@ dialog > div > .between:first-child {
   }
   .reel-shelf {
     margin-top: 56px;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
+    --columns: 3;
+    --gutter: 12px;
+    height: 25vh;
   }
 }
 @media (max-width: 1080px) {

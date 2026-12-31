@@ -476,13 +476,7 @@ export default function Cinema() {
               }
               key="feature"
             />
-            {!offline && (
-              <div className="wrap reel-shelf" aria-hidden="true">
-                {Array.from({ length: 6 }, (_, i) => (
-                  <div key={i} />
-                ))}
-              </div>
-            )}
+            {!offline && <div className="wrap reel-shelf" aria-hidden="true" />}
           </main>
         </AppContext.Provider>
       </Locale.Provider>

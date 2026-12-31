@@ -83,6 +83,8 @@ for (const { name, path } of executables) {
     // Let the empty profile finish initialising without visiting the site.
     await wait(6500)
     for (let n = 1; n <= Number(runs); n++) {
+      // Release the previous trace in Node before measuring another page on low-memory hosts.
+      globalThis.gc?.()
       const { lhr, tasks, minFreeMiB, runnerMiB } = await audit(port)
       const id = name + '-' + n
       save(id, lhr)

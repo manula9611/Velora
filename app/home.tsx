@@ -227,6 +227,13 @@ export function Home({ firstVisit }: { firstVisit: boolean }) {
   useEffect(() => {
     if (!ready) setReady(true)
   }, [ready])
+  // On phones, paint the booking controls before laying out the shelf and its tabs.
+  if (!ready)
+    return (
+      <div className="wrap home">
+        <div className="pending-shelf" aria-hidden="true" />
+      </div>
+    )
   const films = showing(d)
   const collection =
     tab === 1
@@ -235,39 +242,31 @@ export function Home({ firstVisit }: { firstVisit: boolean }) {
         ? [...films].sort((a, b) => rank(d, b).score - rank(d, a).score)
         : films
   return (
-    <>
-      <div className="wrap home">
-        <div className="between shelfbar">
-          <h2>{t(['Now showing', 'Coming soon', 'For you'][tab])}</h2>
-          <div className="tabs row">
-            {['Now showing', 'Coming soon', 'For you'].map((name, i) => (
-              <button
-                key={name}
-                aria-pressed={i === tab}
-                className={i === tab ? 'selected' : ''}
-                onClick={() => set(i)}
-              >
-                {i === 2 && <Sparkles size={19} />}
-                {t(i === 0 ? 'In cinemas' : name)}
-              </button>
-            ))}
-          </div>
-          <LinkMore href={['explore', 'soon', 'explore?sort=For+you'][tab]} label={t('View all')} />
+    <div className="wrap home">
+      <div className="between shelfbar">
+        <h2>{t(['Now showing', 'Coming soon', 'For you'][tab])}</h2>
+        <div className="tabs row">
+          {['Now showing', 'Coming soon', 'For you'].map((name, i) => (
+            <button
+              key={name}
+              aria-pressed={i === tab}
+              className={i === tab ? 'selected' : ''}
+              onClick={() => set(i)}
+            >
+              {i === 2 && <Sparkles size={19} />}
+              {t(i === 0 ? 'In cinemas' : name)}
+            </button>
+          ))}
         </div>
-        {ready ? (
-          <>
-            <Movies
-              shelf
-              movies={collection.slice(0, 6)}
-              reason={tab === 2 ? (m) => rank(d, m).reason : undefined}
-            />
-            <Outings films={films} firstVisit={firstVisit} />
-          </>
-        ) : (
-          <div className="pending-shelf" aria-hidden="true" />
-        )}
+        <LinkMore href={['explore', 'soon', 'explore?sort=For+you'][tab]} label={t('View all')} />
       </div>
-    </>
+      <Movies
+        shelf
+        movies={collection.slice(0, 6)}
+        reason={tab === 2 ? (m) => rank(d, m).reason : undefined}
+      />
+      <Outings films={films} firstVisit={firstVisit} />
+    </div>
   )
 }
 function useNearViewport(initial: boolean, margin: number) {

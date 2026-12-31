@@ -73,10 +73,10 @@ Each audit also saves a compact `-tasks.json` file. It lists main-thread events 
 
 The summary pairs the longest task's elapsed time (`maxTaskMs`) with its CPU time (`maxTaskCpuMs`). It also records the lowest available system memory (`minFreeMiB`) and the audit process's peak resident memory (`runnerMiB`) sampled once per second and at the start and end of each run. The runner measurement excludes browser processes. These samples help diagnose slow runs but do not establish their cause.
 
-On a machine with limited free memory, the command below bounds the Node collector's old-generation heap while leaving the browser and Lighthouse settings unchanged. Record which command you used and keep all the results.
+On a machine with limited free memory, use the command below to limit the Node collector's heap and collect unused trace data before each visit. Chrome, Edge and Lighthouse keep their normal settings. Close other test servers and finish the build before measuring. Record the command, keep every score and compare elapsed task times with thread CPU times before attributing a slow run to the page.
 
 ```sh
-node --max-old-space-size=256 --optimize-for-size scripts/audit.mjs https://velora-pulz27.vercel.app/ tmp/audit-02 20 chrome edge
+node --max-old-space-size=256 --optimize-for-size --expose-gc scripts/audit.mjs https://velora-pulz27.vercel.app/ tmp/audit-02 20 chrome edge
 ```
 
 ## Visual evidence
