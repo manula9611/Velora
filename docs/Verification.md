@@ -19,7 +19,7 @@ The competition suite uses a predictable local timetable. Four guests can see Ek
 
 ## Reproducing the full suite
 
-Use Node 24 and installed Edge. Run from the project root in a clean checkout or an extracted source ZIP. The suites share some ports, so run them in order.
+Use Node 24, installed Chrome and Edge, and the PostgreSQL tools described below. Run from the project root in a clean checkout or an extracted source ZIP. The suites share some ports, so run them in order.
 
 ```sh
 npm ci
@@ -32,9 +32,11 @@ npm run test:browser
 npm run test:languages
 npm run test:experience
 npm run test:cinemas
+npm run test:desktop
+npm run test:recovery
 ```
 
-The competition results include the build ID and revision. A ZIP made with `git archive` embeds its revision through the export rule for `tests/competition.cjs`. Plain folders without this information report an unversioned copy.
+The competition results include the build ID and revision. The source ZIP records the tested application revision through the Git export rule. The packaged manual, presentation and Markdown guides include the subsequent results. Plain folders without this information report an unversioned copy.
 
 ## PostgreSQL recovery rehearsal
 
@@ -62,10 +64,10 @@ Use installed Chrome and Edge on a quiet machine. The script checks the default 
 
 ```sh
 npm install --prefix tmp/lighthouse --no-save lighthouse@13.0.1
-node scripts/audit.mjs https://velora-pulz27.vercel.app/ tmp/audit-01 10
+node scripts/audit.mjs https://velora-pulz27.vercel.app/ tmp/audit-01 20 chrome edge
 ```
 
-Each browser starts with a fresh temporary profile. Lighthouse uses its standard mobile settings and storage reset. The run includes the first navigation and records every report, in order, plus a summary of versions, scores, blocking time, layout shift and transfer size. Use an unused output folder for each batch. Any score below 96 fails the performance target. Keep runs with slow hardware benchmarks when assessing variation.
+Run 20 navigations per browser to match the 40 visits on page 22 of the [project manual](competition/VELORA-Project-Manual.pdf). Each browser starts with a fresh temporary profile. Lighthouse uses its standard mobile settings and storage reset. The run includes the first navigation and records every report, in order, plus a summary of versions, scores, blocking time, layout shift and transfer size. Use an unused output folder for each batch. Any score below 96 fails the performance target. Keep runs with slow hardware benchmarks when assessing variation.
 
 Each audit also saves a compact `-tasks.json` file. It lists main-thread events lasting at least 0.5 ms. Timestamps and durations are in microseconds. Compare `dur` (elapsed time) with `tdur` (CPU time when available). Nested events overlap, so avoid summing them. These raw measurements are separate from Lighthouse's simulated total blocking time.
 
@@ -74,7 +76,7 @@ The summary pairs the longest task's elapsed time (`maxTaskMs`) with its CPU tim
 On a machine with limited free memory, the command below bounds the Node collector's old-generation heap while leaving the browser and Lighthouse settings unchanged. Record which command you used and keep all the results.
 
 ```sh
-node --max-old-space-size=256 --optimize-for-size scripts/audit.mjs https://velora-pulz27.vercel.app/ tmp/audit-02 10
+node --max-old-space-size=256 --optimize-for-size scripts/audit.mjs https://velora-pulz27.vercel.app/ tmp/audit-02 20 chrome edge
 ```
 
 ## Visual evidence
