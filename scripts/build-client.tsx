@@ -58,9 +58,9 @@ async function buildClient() {
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${icon}">
 <link rel="preload" as="image" media="(max-width: 767px)" type="image/avif" fetchpriority="high" href="/responsive/wide-102.avif">
 <link rel="preload" as="image" media="(min-width: 768px)" fetchpriority="high" href="/art/wide-102.webp">
+${fonts.map((path) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + url(path) + '">').join('\n')}
 ${[...modules].map((path) => '<link rel="modulepreload" href="' + url(path) + '">').join('\n')}
 <script type="module" src="${url(entry)}"></script>
-${fonts.map((path) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + url(path) + '">').join('\n')}
 <style>${css}</style>
 </head><body><div id="cinema">${markup}</div></body></html>`
   await writeFile('public/cinema.html', html)

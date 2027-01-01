@@ -59,16 +59,13 @@ main[tabindex]:focus {
   width: 4px;
   height: 100%;
   border-radius: 8px;
-  animation: reel 1s ease-in-out alternate infinite;
 }
 .projector i:nth-child(2n) {
   height: 55%;
-  animation-delay: -0.72s;
 }
 .projector i:first-child,
 .projector i:last-child {
   height: 35%;
-  animation-delay: -0.36s;
 }
 @keyframes sweep {
   from {
@@ -76,14 +73,6 @@ main[tabindex]:focus {
   }
   to {
     transform: translateX(245%);
-  }
-}
-@keyframes reel {
-  from {
-    transform: scaleY(0.32);
-  }
-  to {
-    transform: scaleY(1);
   }
 }
 .opening .signal {
@@ -180,7 +169,6 @@ main[tabindex]:focus {
   border-left: 1px dashed #241408;
 }
 @media (prefers-reduced-motion: reduce) {
-  .projector i,
   .pending:after,
   .loader-rail:after {
     animation: none;

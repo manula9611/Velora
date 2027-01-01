@@ -57,6 +57,13 @@ fs.mkdirSync(dir, { recursive: true })
       0,
     )
     await p.locator('html[data-theme="light"] .loader').waitFor()
+    const loadingAnimations = () =>
+      p.locator('.loader').evaluate((el) => el.getAnimations({ subtree: true }).length)
+    await p.emulateMedia({ reducedMotion: 'no-preference' })
+    assert.equal(await loadingAnimations(), 1, 'Only the progress rail should move')
+    await p.emulateMedia({ reducedMotion: 'reduce' })
+    assert.equal(await loadingAnimations(), 0, 'Respect reduced motion during startup')
+    await p.emulateMedia({ reducedMotion: 'no-preference' })
     await shot('loading')
     const openingImage = await p.locator('.hero-img').elementHandle()
     release()
