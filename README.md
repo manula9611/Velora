@@ -12,18 +12,18 @@ Use the language selector in the header to choose English, සිංහල or �
 
 ## Competition results
 
-On 31 December 2026 a fresh checkout of [revision 34d2393](https://github.com/manula9611/Velora/commit/34d2393c4fd40a43c58f02483155bb214375f51ad7fdf945cc4c1854fdbe4a9d) passed **80 of 80 competition cases** across 15 categories and **46 of 46 unit and service tests**. Sinhala and Tamil each passed 35 screen checks at four widths.
+On 31 December 2026 a fresh checkout of [revision 241a0e5](https://github.com/manula9611/Velora/commit/241a0e55cee603a775ddcc5883385491dc6545a1c3486c92945dd3947045d431) passed **80 of 80 competition cases** across 15 categories and **46 of 46 unit and service tests**. Sinhala and Tamil each passed 35 screen checks at four widths.
 
-The [live homepage](https://velora-pulz27.vercel.app/) scored **100 on all 40 Lighthouse runs** for performance, accessibility, best practices and SEO. Layout shift was zero throughout. Lighthouse 13.0.1 simulated a mobile screen with a 4× CPU slowdown. Both browsers’ first visits count.
+The [live homepage](https://velora-pulz27.vercel.app/) scored **above 95 for performance on all 40 Lighthouse runs**. Chrome scored 97 on the first visit and 100 on the next 19. Edge scored 100 on all 20 visits. Accessibility, best practices and SEO each scored 100 throughout, with zero layout shift.
 
-| Browser | Runs above 95 | Lowest performance | Median largest contentful paint | Median total blocking time |
-| --- | ---: | ---: | ---: | ---: |
-| Chrome 158 | 20/20 | 100 | 1,295 ms | 10 ms |
-| Edge 159 | 20/20 | 100 | 1,303.5 ms | 8 ms |
+| Browser | Runs above 95 | Lowest score | Mean score | Median largest contentful paint | Median total blocking time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chrome 158 | 20/20 | 97 | 99.85 | 1,296.5 ms | 12 ms |
+| Edge 159 | 20/20 | 100 | 100 | 1,288 ms | 5.5 ms |
 
-Page 22 of the [project manual](docs/competition/VELORA-Project-Manual.pdf) lists all 40 scores. The [verification guide](docs/Verification.md) explains how to repeat the checks.
+Lighthouse 13.0.1 simulated a 412 × 823 mobile screen with a 4× CPU slowdown. Both browsers’ first visits count. Page 22 of the [project manual](docs/competition/VELORA-Project-Manual.pdf) lists all 40 scores. The [verification guide](docs/Verification.md) explains how to repeat the checks.
 
-The cinema test covered 536 screenings at 10 cinemas. A simulated payment declined in Sinhala and succeeded on retry in Tamil, issuing one LKR 1,400 ticket. Local PostgreSQL recovery restored 121 bookings across 15 tables in 442 ms. Physical phone tests and managed Cloud SQL recovery remain open.
+The cinema test covered 514 screenings at 10 cinemas. After a simulated payment declined in Sinhala, a retry in Tamil issued one ticket for LKR 800. Local PostgreSQL recovery restored 121 bookings and 499 seat claims across 15 tables in 464 ms. Physical phone tests and managed Cloud SQL recovery remain open.
 
 ## Run locally
 
