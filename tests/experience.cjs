@@ -163,7 +163,6 @@ fs.mkdirSync(dir, { recursive: true })
     await shared.locator('.bill-film h2').first().waitFor()
     assert.deepEqual(await shared.locator('.bill-film h2').allTextContents(), first)
     await shared.close()
-    // Focus the first available seat as soon as it appears, before the next paint.
     await p.evaluate(() => {
       const observer = new MutationObserver(() => {
         const seat = document.querySelector('button.seat:enabled')
@@ -290,7 +289,7 @@ fs.mkdirSync(dir, { recursive: true })
     })
     await staff.waitForFunction(() => !window.testStream.active && !document.querySelector('video'))
     console.log('Camera denial, reference focus, manual stop and simulated backgrounding passed')
-    // Supply the issued QR as video. No physical camera is opened during the test.
+    // Feed the ticket image to the scanner in place of a real camera.
     await staff.evaluate((src) => {
       navigator.mediaDevices.getUserMedia = async () => {
         const canvas = document.createElement('canvas')

@@ -32,7 +32,6 @@ async function run() {
       mime: 'image/webp',
       content: readFileSync('public/art/wide-102.webp').toString('base64'),
     })
-    // Exercise the rate-limit table during restore.
     const attempt = await request('auth/login', '', {
       email: 'absent@velora.test',
       password: 'invalid',
@@ -60,7 +59,6 @@ async function run() {
     return
   }
 
-  // A restored session must work without a new login.
   const sessions = await transaction((db) => db('SELECT owner,id FROM sessions'))
   const session = (owner: string) => {
     const id = sessions.find((row) => row.owner === owner)?.id

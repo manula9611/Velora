@@ -38,7 +38,6 @@ export function doubleFeatures(d: Data, plan: Outing) {
     breakMinutes > 120
   )
     return []
-  // Quote each screening once, even when it could open several different pairs.
   const findSeats = valueSeats(people, budget, 0, access)
   const shows = d.shows
     .flatMap((s) => {
@@ -53,7 +52,7 @@ export function doubleFeatures(d: Data, plan: Outing) {
       const ctx = context(d, s)
       if (!ctx.venue.open || ctx.movie.status !== 'showing' || (venue && ctx.venue.id !== venue))
         return []
-      // A returning group keeps the amount it paid, even when its first show has sold out.
+      // A group with tickets can still plan around a sold-out show.
       const booked = d.orders.find(
         (b) =>
           !b.cancelled &&

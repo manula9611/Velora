@@ -17,14 +17,13 @@ import {
 import { randomBytes } from 'node:crypto'
 
 import listings from './films.json'
-// Only the isolated competition databases use a fixed reference timetable.
 export const datedProgramme = process.env.VERCEL === '1' || process.env.VELORA_FIXTURES !== '1'
 export const programmeVersion = datedProgramme ? 'cinema-lk-2' : 'lk-2026-12'
 export function catalogue(_now: number): Movie[] {
   return (listings as Movie[]).map((movie) => ({ ...movie }))
 }
 export function publishedPrices(format: string) {
-  // Majestic Colombo adult rates. Seat upgrades and child tickets belong to the demo.
+  // Majestic Colombo adult fares. Upgrades and child prices are for the demo.
   return { ...basePrices, Standard: format === '3D' ? 1200 : 1000 }
 }
 export const venues: Venue[] = ['Gampaha', 'Colombo', 'Kandy', 'Negombo'].map((name, i) => ({
@@ -63,7 +62,7 @@ export function programme(date: string, movies: Movie[], rooms: Hall[], existing
       if (i === 1) art = [4, 0, 0, 0][j]
       if (!i && j === 2) art = 2
       if (i === 3 && j === 2) art = 0
-      // The longest features need the final slot so they cannot displace the next session.
+      // The longest films would overlap the next show.
       if (j < 3 && (art === 11 || art === 12)) art -= 6
       if (j === 3 && (i === 4 || i === 5)) art = i + 7
       const m = movies.find(

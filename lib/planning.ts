@@ -33,8 +33,7 @@ export function nextScreenings(d: Data) {
   return next
 }
 
-// Only reuse an empty room's recommendation within one search. Each occupied
-// screening needs its own seat check even when its layout and prices match.
+// Only empty screenings can share a cached seat choice.
 export function valueSeats(people: number, budget: number, children: number, accessible = false) {
   const empty = new Map<string, ReturnType<typeof smartSeat>>()
   return (hall: Hall, show: Screening) => {
@@ -46,8 +45,6 @@ export function valueSeats(people: number, budget: number, children: number, acc
   }
 }
 
-// Availability changes throughout the evening. Pick a date only when the
-// planner opens for the first time, so a refresh never changes a visitor's filters.
 export function initialGroupPlan(d: Data): Filters {
   const defaults = {
     from: '17:00',
@@ -59,7 +56,6 @@ export function initialGroupPlan(d: Data): Filters {
     movie: '',
   }
   const find = valueSeats(defaults.people, defaults.budget, defaults.children)
-  // Both catalogue reads return sessions in start-time order.
   const first = d.shows.find((s) => {
     if (s.cancelled || s.withdrawn || s.start <= d.now || !fits(s, defaults.from, defaults.until))
       return false
@@ -124,7 +120,6 @@ export function groupResults(d: Data, f: Filters) {
   return { results: exact.slice(0, 3), alternatives }
 }
 
-// Cleaning can push the next available slot into the following day.
 export function hallSlot(shows: Screening[], hall: string, start: number, duration: number) {
   let free = start
   const conflicts: Screening[] = []

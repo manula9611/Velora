@@ -837,7 +837,7 @@ function TicketView({ booking: b }: { booking: Booking }) {
       ]
       const localized = document.documentElement.lang !== 'en'
       async function renderLines(rows: string[], y: number) {
-        // Let the browser shape joined glyphs before adding the text to the PDF.
+        // Canvas preserves Sinhala and Tamil glyph shaping in the PDF.
         await document.fonts.ready
         const canvas = document.createElement('canvas')
         canvas.width = 1100

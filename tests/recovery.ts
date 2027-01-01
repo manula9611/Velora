@@ -21,7 +21,7 @@ async function freePort() {
   return address.port
 }
 
-// Compare a consistent copy before the application can initialise tables or expire holds.
+// Opening the app first could expire holds and change the restored data.
 async function snapshot(sql: postgres.Sql) {
   return sql.begin('isolation level repeatable read read only', async (tx) => {
     const tables = await tx`SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY 1`
@@ -31,7 +31,6 @@ async function snapshot(sql: postgres.Sql) {
     for (const { tablename } of tables) {
       const rows = await tx`SELECT row_to_json(r)::text AS value FROM ${tx(tablename)} AS r`
       counts[tablename] = rows.length
-      // Sorting retains duplicate event rows and ignores physical row order.
       const values = rows.map((row) => row.value as string).sort()
       hashes[tablename] = createHash('sha256').update(JSON.stringify(values)).digest('hex')
     }
@@ -47,7 +46,6 @@ async function snapshot(sql: postgres.Sql) {
     assert(constraints.every((c) => c.convalidated))
     assert.equal(constraints.filter((c) => c.contype === 'f').length, 7)
     assert(indexes.some((i) => i.indexdef.includes('inventory_claim')))
-    // Exercise the same aggregate query used on isolated Cloud SQL restores.
     const [summary] = await tx.unsafe(recoveryCheck)
     assert.deepEqual(
       { ...summary },
@@ -85,7 +83,6 @@ async function rehearse() {
   const port = await freePort()
   const password = randomBytes(24).toString('hex')
   const dbUser = 'velora_app'
-  // Do not inherit connection profiles, Cloud SQL settings or the developer's database URL.
   const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'test' }
   for (const key of Object.keys(env)) {
     if (/^(PG|DATABASE_URL|VERCEL|FIREBASE|VELORA_)/i.test(key)) delete env[key]
@@ -96,7 +93,7 @@ async function rehearse() {
       cwd: work,
       windowsHide: true,
       encoding: 'utf8',
-      // On Windows the server can inherit a pipe from pg_ctl and keep its parent waiting.
+      // On Windows, an inherited pg_ctl pipe can keep the parent waiting.
       stdio: name === 'pg_ctl' ? 'ignore' : 'pipe',
       env: {
         ...env,
@@ -110,7 +107,7 @@ async function rehearse() {
   const connect = (database: string, username = dbUser) =>
     postgres({ host, port, database, username, password, max: 1, connect_timeout: 5, ssl: false })
   const flow = (database: 'source_db' | 'restored_db') => {
-    // Each probe gets a fresh process, so the service cannot reuse the source pool.
+    // A new process prevents reuse of the source connection pool.
     execFileSync(process.execPath, ['--import', 'tsx', 'tests/recovery-flow.ts'], {
       windowsHide: true,
       stdio: 'inherit',
@@ -153,7 +150,7 @@ async function rehearse() {
     try {
       const [server] = await admin`SHOW server_version`
       serverVersion = server.server_version
-      // This password consists only of locally generated hex digits.
+      // Safe to interpolate here because the password contains only hex digits.
       await admin.unsafe(`CREATE ROLE velora_app LOGIN PASSWORD '${password}'`)
       await admin`CREATE DATABASE source_db OWNER velora_app`
       await admin`CREATE DATABASE restored_db OWNER velora_app`

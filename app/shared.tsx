@@ -49,7 +49,6 @@ export function previewArt(m: Movie) {
   const src = wide(m)
   return src.startsWith('/art/wide-') ? src.replace('/art/wide-', '/responsive/preview-') : src
 }
-// Only bundled backdrops have a mobile crop.
 export function Backdrop({ src }: { src: string }) {
   const mobile = src.startsWith('/art/wide-')
     ? src.replace('/art/', '/responsive/').replace('.webp', '.avif')
@@ -279,7 +278,7 @@ export function Movies({
       expand(true)
       return
     }
-    // Native lazy loading can fetch the whole strip. Defer images only, so every title stays focusable.
+    // Keep every title in the tab order while posters load.
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {

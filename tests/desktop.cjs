@@ -1,4 +1,3 @@
-// Use the installed browsers and the desktop's own screen size, without a device profile.
 const { chromium } = require('@playwright/test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')

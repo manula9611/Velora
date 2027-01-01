@@ -222,12 +222,11 @@ export function Feature({ movies, opening }: { movies: Movie[]; opening?: ReactN
 export function Home({ firstVisit }: { firstVisit: boolean }) {
   const { d, t } = useApp()
   const [tab, set] = useState(0)
-  // Back navigation needs the full shelf height to restore the scroll position.
+  // Back needs the full shelf height to restore the scroll position.
   const [ready, setReady] = useState(() => !firstVisit || !matchMedia('(max-width: 767px)').matches)
   useEffect(() => {
     if (!ready) setReady(true)
   }, [ready])
-  // On phones, paint the booking controls before laying out the shelf and its tabs.
   if (!ready)
     return (
       <div className="wrap home">
@@ -294,7 +293,6 @@ function useNearViewport(initial: boolean, margin: number) {
 }
 function Outings({ films, firstVisit }: { films: Movie[]; firstVisit: boolean }) {
   const tr = useText()
-  // The banner stays in the tab order even before its artwork loads.
   const { anchor, ready, reveal } = useNearViewport(
     !firstVisit || !matchMedia('(max-width: 767px)').matches,
     300,

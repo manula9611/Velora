@@ -325,7 +325,6 @@ dialog > div > .between:first-child {
   position: relative;
   border-radius: 16px;
 }
-/* The cover already sets the 2:3 frame. Loading artwork shouldn't resize the row. */
 .poster .cover > picture {
   position: absolute;
   inset: 0;
@@ -710,7 +709,7 @@ dialog > div > .between:first-child {
     padding-top: 220px;
     padding-bottom: 18px;
   }
-  /* Normal flow avoids a second flex sizing pass when the title font loads. */
+  /* Block layout avoids a second flex pass when the title font loads. */
   main[data-view='home'] .hero-content {
     display: block;
     height: auto;

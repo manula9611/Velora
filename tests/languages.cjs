@@ -143,7 +143,6 @@ fs.mkdirSync(out, { recursive: true })
       await p.locator('.seat-summary .primary').click()
       await p.locator('dialog .demo button').first().click()
       await p.waitForSelector('main[data-view=review] .primary')
-      // Clear the browser choice to test the profile on its own.
       const choose = async (value, tag) => {
         await p.locator('.language-picker select').selectOption(value)
         await p.waitForSelector('html[lang=' + tag + '] .language-picker')

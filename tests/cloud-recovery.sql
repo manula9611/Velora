@@ -1,5 +1,4 @@
 -- Run inside a REPEATABLE READ, READ ONLY transaction on the restored database.
--- Return aggregate values only. Leave expired holds in place until VELORA resumes.
 WITH app_tables AS (
   SELECT oid, relname FROM pg_catalog.pg_class
   WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'

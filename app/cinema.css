@@ -450,7 +450,6 @@ dialog:has(.seat-theatre) {
   max-width: min(94vw, 860px);
   width: 100%;
 }
-/* Keep the map out of the first preview paint, especially on mobile GPUs. */
 dialog:has(.seat-theatre)::backdrop {
   background: var(--bg);
 }

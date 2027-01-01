@@ -970,7 +970,7 @@ function Verification() {
         }
       }, 350)
     }
-    // A phone can be locked or switched to another app while permission is pending.
+    // The tab can lose visibility before the camera prompt closes.
     function stop() {
       live = false
       clearInterval(timer)

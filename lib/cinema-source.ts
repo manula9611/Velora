@@ -1,6 +1,6 @@
 import { dateKey, day, localDate } from './model'
 
-// Only these public cinema pages are fetched. The IDs belong to fdfs.lk.
+// The first two fields are the fdfs.lk slug and cinema ID.
 export const locations = [
   ['regal-gampaha', 'nfc-regal-gampaha', 'Regal Gampaha', 'Gampaha'],
   ['majestic-city', 'nfc-majestic-city', 'Majestic City', 'Bambalapitiya, Colombo'],
@@ -38,7 +38,7 @@ export type ProgrammePage = {
 }
 export const sourcePage = (slug: string) => 'https://fdfs.lk/theatres/' + slug
 
-// Read the public timetable as data. Never execute scripts or follow arbitrary URLs.
+// Treat the embedded scripts as data. Never run them.
 export function parseTheatre(html: string, location: Location, checked: number): ProgrammePage {
   const [slug, theatre] = location
   const parts: string[] = []
@@ -93,7 +93,7 @@ export function parseTheatre(html: string, location: Location, checked: number):
       start > checked + 31 * day
     )
       continue
-    // Different seating classes can share the same time and format. Quote the lowest advertised fare.
+    // Advertise the cheapest seat class for each show.
     const key = film + ':' + start + ':' + format
     const previous = selected.get(key)
     if (!previous || price < previous[3]) selected.set(key, [film, start, format, price, bookingUrl])

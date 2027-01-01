@@ -47,7 +47,6 @@ function connectionPool() {
   }))
 }
 
-// A single SELECT gets a consistent snapshot without joining the booking queue.
 export const readCloud: DB = async (sql, ...args) => {
   const pool = await connectionPool()
   let i = 0

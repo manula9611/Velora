@@ -39,7 +39,7 @@ export function translate(lang: string | undefined, key: string): string {
     const found = lookup(trimmed)
     if (found) return s.replace(trimmed, found)
     if (trimmed.startsWith('Unverified. ')) return lookup('Unverified.') + ' ' + part(trimmed.slice(12))
-    // Film titles can contain the same separators as the screening details.
+    // A film title may contain the same punctuation as the message.
     const conflict = /^Conflicts with (.+)\. Hall clears (.+) at (\d{2}:\d{2})\.$/.exec(trimmed)
     if (conflict)
       return formatMessage(lookup('Conflicts with {film}. Hall clears {date} at {time}.')!, {

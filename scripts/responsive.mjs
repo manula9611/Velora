@@ -1,7 +1,7 @@
 import { mkdir, readdir } from 'node:fs/promises'
 import sharp from 'sharp'
 
-// Keep the subject in frame without sending the off-screen edges to phones.
+// Horizontal crop offsets, from 0 (left) to 1 (right).
 const focus = { 'wide-100.webp': 0.5, 'wide-101.webp': 0.94, 'wide-103.webp': 0.16 }
 const out = 'public/responsive'
 await mkdir(out, { recursive: true })

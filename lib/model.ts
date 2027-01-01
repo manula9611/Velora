@@ -160,8 +160,7 @@ export function localDate(key: string, clock = '00:00') {
 export function clock(time: number) {
   return new Date(time + 330 * minute).toISOString().slice(11, 16)
 }
-// The translation catalogue expects these English abbreviations. Use the
-// same local day as the schedule, even when the visitor lives abroad.
+// These abbreviations double as translation keys.
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec']
 export function dateLabel(time: number | string, year = false) {

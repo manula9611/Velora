@@ -1,4 +1,3 @@
-// Each run owns a fresh SQLite file, even on a machine configured for cloud development.
 const { spawn } = require('node:child_process')
 const path = require('node:path')
 const dir = path.resolve('tmp', 'browser')
@@ -29,8 +28,7 @@ server.on('exit', (code) => {
 ;(async () => {
   try {
     if (process.argv[2] === 'cinemas') {
-      // The first state request can refresh fares after responding. Finish that
-      // refresh in the test database before comparing the API with the browser.
+      // Finish the fare refresh before the API and browser read the schedule.
       Object.assign(process.env, env)
       require('tsx/cjs')
       await require('../lib/cinemas').refreshCinemas()

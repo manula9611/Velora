@@ -1,4 +1,3 @@
-// Service calls and browser bookings need separate inventories.
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const { execFileSync } = require('node:child_process')
@@ -638,7 +637,7 @@ async function browser() {
         await ff.reload()
         await ff.waitForSelector('html[lang=' + code + '] .language-picker')
         await ff.waitForSelector('main[data-view=showtimes] .show')
-        // Measure before resizing so nested text doubles only once.
+        // Read all sizes first to avoid scaling nested text twice.
         await ff.evaluate(async () => {
           await document.fonts.ready
           const sizes = Array.from(document.querySelectorAll('body, body *:not(svg,svg *)'), (el) => [
@@ -666,7 +665,6 @@ async function browser() {
     await browser()
   } finally {
     const build = fs.readFileSync('.next/BUILD_ID', 'utf8').trim()
-    // git archive expands this marker so the suite also runs from the source ZIP.
     const archived = '$Format:%H$'
     const revision = /^[0-9a-f]{40,64}$/.test(archived)
       ? archived

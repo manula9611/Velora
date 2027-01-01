@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { site } from '../app/site'
 import Cinema from '../app/cinema'
 
-// The Preact aliases apply only to the browser bundle. React renders the opening HTML.
+// React renders the HTML. Only the browser bundle uses Preact.
 async function buildClient() {
   const {
     metafile: { outputs },

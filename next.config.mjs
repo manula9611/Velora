@@ -9,7 +9,6 @@ export default {
   poweredByHeader: false,
   experimental: { cpus: 2 },
   async rewrites() {
-    // In development the same React tree runs under Next's fast refresh.
     return {
       beforeFiles:
         process.env.NODE_ENV === 'production' ? [{ source: '/', destination: '/cinema.html' }] : [],

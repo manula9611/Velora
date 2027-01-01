@@ -12,7 +12,6 @@ export function publicShow(s: Screening) {
   return !s.withdrawn && (!datedProgramme || !generated(s.id))
 }
 
-// Historical tickets keep their original screening and venue even when an offer changes.
 export function publicData(d: Data): Data {
   if (!datedProgramme) return d
   const booked = new Set(d.orders.map((b) => b.show))
@@ -38,8 +37,7 @@ export function publicData(d: Data): Data {
   return d
 }
 
-// Timetables sometimes list a film before its editorial details and artwork arrive.
-// A legacy listing has no slug. The title and seller path identify it across dates.
+// Older listings lack a slug. Match by title and seller path across dates.
 const filmPath = (url: string) => url.slice(0, url.lastIndexOf('/'))
 function timetableMovie(title: string, seller: string, slug?: string): Movie {
   const film = filmPath(seller) + ':' + title
@@ -76,8 +74,7 @@ export async function publishPages(db: DB, pages: ProgrammePage[], now: number) 
     if (!location) continue
     const [, id, name, address] = location
     const previous = oldVenues.find((v) => v.id === id)
-    // A deployed database can have a newer timetable than the bundled snapshot.
-    // Convert just its unbookable rows without withdrawing or repricing existing shows.
+    // A bundled snapshot must never overwrite a newer timetable.
     const backfill = previous?.checked && previous.checked >= page.checked ? previous : null
     const legacy = backfill?.others
     if (backfill && !legacy?.length) continue
@@ -112,7 +109,6 @@ export async function publishPages(db: DB, pages: ProgrammePage[], now: number) 
           checked: page.checked,
           amenities: [...new Set(offers.map((row) => row.format))].sort().join(' · '),
         }
-    // A reusable demo seating template, independent inventory per show. The seller owns the actual map.
     const hall: Hall = {
       id: 'map-' + id,
       venue: id,
@@ -140,7 +136,7 @@ export async function publishPages(db: DB, pages: ProgrammePage[], now: number) 
         }
       }
       if (!['showing', 'soon'].includes(movie.status)) continue
-      // Include the fare in the identity. A price revision must never reprice an active hold.
+      // A new offer ID keeps the old price on existing holds.
       const key = ['offer', id, movie.id, start.toString(36), format.replaceAll(' ', ''), fare].join(
         '-',
       )
@@ -157,7 +153,7 @@ export async function publishPages(db: DB, pages: ProgrammePage[], now: number) 
         format,
         language: movie.language,
         seller,
-        // Without a published runtime, expire admission at the start and show the finish as TBC.
+        // An end time equal to the start means the runtime is unknown.
         end: start + movie.runtime * minute,
         trailers: 0,
         turnaround: 0,
@@ -199,7 +195,7 @@ export function needsUpdate(data: Data) {
   )
 }
 
-// Claim a short shared lease before fetching. Network calls stay outside the seat-sale transaction.
+// Fetch outside the transaction so a slow cinema site cannot block bookings.
 export async function refreshCinemas() {
   const ticket = await transaction(async (db, now) => {
     const previous = await get<{ next: number }>(db, 'settings', 'cinemaRefresh')

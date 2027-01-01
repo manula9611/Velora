@@ -1,4 +1,4 @@
-// Run against a disposable, seeded server only.
+// This test writes bookings and staff records. Use a disposable database.
 const { chromium } = require('@playwright/test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -143,7 +143,6 @@ fs.mkdirSync(out, { recursive: true })
     await snap(p, 'history')
     await route(p, 'together')
     await p.context().grantPermissions(['clipboard-read', 'clipboard-write'])
-    // Late in the day there can be just one affordable screening left tonight.
     await p.getByLabel('From date').fill(nextDate)
     await p
       .getByLabel('To date')

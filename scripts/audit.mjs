@@ -6,7 +6,6 @@ import { createServer } from 'node:net'
 import { freemem } from 'node:os'
 import { chromium } from '@playwright/test'
 
-// Keep the optional audit tools outside the dependencies shipped to Vercel.
 const modules = createRequire(resolve(process.env.AUDIT_TOOLS || 'tmp/lighthouse', 'package.json'))
 const { default: lighthouse } = await import(pathToFileURL(modules.resolve('lighthouse')))
 const [target, directory, runs = '10', ...browsers] = process.argv.slice(2)
@@ -34,7 +33,7 @@ const executables = batch.map((name) => {
 if (existsSync(directory)) throw Error('Use a fresh results directory')
 mkdirSync(directory, { recursive: true })
 const save = (file, data) => writeFileSync(join(directory, file + '.json'), JSON.stringify(data))
-// Keep task timings without retaining page content from the trace.
+// Save task timings without the page content in the trace.
 function mainThreadTasks(events) {
   const renderer =
     events.find((e) => e.name === 'largestContentfulPaint::Candidate') ??
@@ -45,7 +44,6 @@ function mainThreadTasks(events) {
     .map(({ name, ts, dur, tdur }) => ({ name, ts, dur, tdur }))
 }
 const wait = (n) => new Promise((resolve) => setTimeout(resolve, n))
-// Memory samples help explain slow runs when the host is paging.
 async function audit(port) {
   let available = freemem()
   let resident = process.memoryUsage.rss()
@@ -80,10 +78,9 @@ for (const { name, path } of executables) {
   try {
     const version = browser.version()
     console.log(name, version)
-    // Let the empty profile finish initialising without visiting the site.
+    // Let the browser settle without warming the site cache.
     await wait(6500)
     for (let n = 1; n <= Number(runs); n++) {
-      // Release the previous trace in Node before measuring another page on low-memory hosts.
       globalThis.gc?.()
       const { lhr, tasks, minFreeMiB, runnerMiB } = await audit(port)
       const id = name + '-' + n

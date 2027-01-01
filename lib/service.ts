@@ -80,7 +80,7 @@ async function current(db: DB, sid: string): Promise<User | null> {
   }
   return u
 }
-// A shared link exposes totals. The voter can also see their own choice.
+// Other voters’ choices stay private.
 type StoredPlan = Omit<Plan, 'poll'> & { ballot?: { options: string[]; votes: Record<string, string> } }
 function voter(plan: string, uid: string) {
   return createHash('sha256')
@@ -412,7 +412,7 @@ export function request(
   }
   if (!sid && method === 'GET' && action === 'state') {
     return guestCatalogue().then(async (snapshot) => ({
-      // The first visit after midnight may need to publish the new day's shows.
+      // The first request after midnight may need to create today's shows.
       result: snapshot ?? (await transaction((db, now) => state(db, null, now))),
     }))
   }

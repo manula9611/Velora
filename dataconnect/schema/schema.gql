@@ -1,4 +1,4 @@
-# The privileged Next.js service owns inventory, accounts and other transactional tables.
+# Account and inventory writes go through the Next.js service.
 type Film @table(name: "movies", key: "id") {
   id: String! @col(dataType: "text")
   body: String! @col(dataType: "text")

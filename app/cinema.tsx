@@ -312,12 +312,11 @@ export default function Cinema() {
   }, [language])
   const accountId = d?.user?.id
   useEffect(() => {
-    // Guest choices are saved in setLanguage. Only a signed-in profile can override them.
     if (accountId && localStorage.getItem('velora-language') !== language)
       localStorage.setItem('velora-language', language)
   }, [accountId, language])
   async function setLanguage(next: import('./i18n').Language) {
-    // Save the guest's choice before a reload can interrupt the download.
+    // Save the guest preference before a reload can interrupt the download.
     if (!d?.user) localStorage.setItem('velora-language', next)
     if (next !== 'English') {
       try {
@@ -391,7 +390,6 @@ export default function Cinema() {
     document.documentElement.dataset.theme = active
     if (d?.user) void act('profile', prefs)
   }
-  // Read storage after the opening HTML has parsed.
   useLayoutEffect(() => {
     const mode = d?.user?.prefs.theme || localStorage.getItem('velora-theme') || 'dark'
     const active = resolveTheme(mode)
@@ -400,7 +398,7 @@ export default function Cinema() {
     document.documentElement.classList.toggle('contrast', !!d?.user?.prefs.contrast)
     document.documentElement.classList.toggle('reduce', !!d?.user?.prefs.motion)
   }, [d?.user?.id, d?.user?.prefs.theme, d?.user?.prefs.contrast, d?.user?.prefs.motion])
-  // Deferring focus by a frame can pull it away from the first selected seat.
+  // Waiting a frame here can steal focus from the first seat.
   const displayed = useRef('')
   useLayoutEffect(() => {
     if (!d || displayed.current === url) return
@@ -434,7 +432,6 @@ export default function Cinema() {
       sign(null)
       find(false)
       clearTimeout(plannerRefresh)
-      // Render the current matches before fetching fresh availability.
       if (changed && /^(double|together)(\?|$)/.test(hash)) plannerRefresh = setTimeout(update, 300)
       else void update()
     }

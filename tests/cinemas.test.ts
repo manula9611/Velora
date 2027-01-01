@@ -178,7 +178,6 @@ test('A saved timetable can sell a previously external-only session without losi
   const held = (
     await request('holds', session, { show: published.id, children: 0, seats: ['D8'], total: 850 })
   ).result as Hold
-  // The next update supplies the missing film slug. The same reservation must survive.
   await transaction((db, now) =>
     publishPages(
       db,

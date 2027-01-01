@@ -3,8 +3,7 @@ import { programmeVersion } from './seed'
 import { type DB, demo, transaction } from './db'
 import { type Data, type Screening, type Movie, dateKey } from './model'
 
-// A single statement sees one inventory snapshot, even if a sale commits mid-request.
-// Only the seat number and occupancy leave the inventory table.
+// A sale between two reads could leave the seat counts out of date.
 export async function guestSnapshot(db: DB, now: number, postgres: boolean): Promise<Data | null> {
   const end = postgres ? "CAST(body AS jsonb) ->> 'end'" : "json_extract(body, '$.end')"
   const rows = await db(

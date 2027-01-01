@@ -151,8 +151,7 @@ async function seed(db: DB, now: number) {
     orders.map((o) => [o.hold, 'Success', o.created]),
   )
 }
-// The old catalogue has issued tickets. Keep its IDs and occupied screenings intact.
-// Only untouched, unclaimed automatic slots may give way to the new programme.
+// Only retire unclaimed demo shows that staff have left untouched.
 const demoTitles = [
   'Nightfall',
   'Drift',
@@ -345,7 +344,7 @@ async function serial<T>(run: (db: DB, now: number) => Promise<T>) {
   store.ready = today
   return result
 }
-// The queue is local to this process. PostgreSQL workers also take the transaction lock.
+// The queue is local to one process. The database lock covers other workers.
 export function transaction<T>(run: (db: DB, now: number) => Promise<T>) {
   const task = store.queue.then(() => serial(run))
   store.queue = task.catch(() => {})

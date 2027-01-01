@@ -119,7 +119,6 @@ function SeatView({
 function projection(hall: Hall, seat: string) {
   const row = rowOf(seat)
 
-  // Aisles add walking space without changing the seat numbers on either side.
   const width = hall.cols + hall.aisles.length
   const xAt = (c: number) => c - 0.5 + hall.aisles.filter((a) => a < c).length - width / 2
   const eye = xAt(colOf(seat))
