@@ -91,6 +91,12 @@ fs.mkdirSync(dir, { recursive: true })
     assert.equal(await p.locator('.pending-shelf').count(), 0)
     assert.equal(await firstShelf.locator('.poster h3').count(), 6)
     assert.equal(await firstShelf.locator('.cover img').count(), 4)
+    await p.evaluate(() => document.fonts.ready)
+    const cover = firstShelf.locator('.cover').first()
+    const frame = await cover.boundingBox()
+    await cover.locator('img').evaluate((image) => image.decode())
+    assert.deepEqual(await cover.boundingBox(), frame, 'Decoding a poster must keep its frame stable')
+    assert.deepEqual(await cover.locator('img').boundingBox(), frame, 'Artwork fills the frame')
     await firstShelf.evaluate((row) => {
       row.scrollLeft = row.scrollWidth
     })

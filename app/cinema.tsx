@@ -305,10 +305,17 @@ export default function Cinema() {
     }
   }, [!!d])
   useEffect(() => {
-    document.documentElement.lang = languageCode(language)
-    document.title = 'VELORA · ' + translate(language, 'Cinema & tickets')
-    if (d) localStorage.setItem('velora-language', language)
-  }, [language, !!d])
+    const code = languageCode(language)
+    const title = 'VELORA · ' + translate(language, 'Cinema & tickets')
+    if (document.documentElement.lang !== code) document.documentElement.lang = code
+    if (document.title !== title) document.title = title
+  }, [language])
+  const accountId = d?.user?.id
+  useEffect(() => {
+    // Guest choices are saved in setLanguage. Only a signed-in profile can override them.
+    if (accountId && localStorage.getItem('velora-language') !== language)
+      localStorage.setItem('velora-language', language)
+  }, [accountId, language])
   async function setLanguage(next: import('./i18n').Language) {
     // Save the guest's choice before a reload can interrupt the download.
     if (!d?.user) localStorage.setItem('velora-language', next)

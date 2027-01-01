@@ -28,6 +28,13 @@ server.on('exit', (code) => {
 })
 ;(async () => {
   try {
+    if (process.argv[2] === 'cinemas') {
+      // The first state request can refresh fares after responding. Finish that
+      // refresh in the test database before comparing the API with the browser.
+      Object.assign(process.env, env)
+      require('tsx/cjs')
+      await require('../lib/cinemas').refreshCinemas()
+    }
     let ready = false
     for (let i = 0; i < 50 && server.exitCode === null; i++) {
       await new Promise((r) => setTimeout(r, 400))

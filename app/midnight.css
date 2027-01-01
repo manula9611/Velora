@@ -325,6 +325,11 @@ dialog > div > .between:first-child {
   position: relative;
   border-radius: 16px;
 }
+/* The cover already sets the 2:3 frame. Loading artwork shouldn't resize the row. */
+.poster .cover > picture {
+  position: absolute;
+  inset: 0;
+}
 .poster-score {
   display: flex;
   align-items: center;

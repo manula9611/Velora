@@ -47,6 +47,7 @@ async function buildClient() {
   }
   dependencies(entry)
   const css = await readFile(outputs[entry].cssBundle, 'utf8')
+  const icon = await readFile('public' + site.icons.icon, 'base64')
   const markup = renderToString(<Cinema />)
   const html = `<!doctype html>
 <html lang="en"><head>
@@ -54,12 +55,12 @@ async function buildClient() {
 <title>${site.title}</title>
 <link rel="preload" href="/api/state" as="fetch" crossorigin>
 <meta name="description" content="${site.description}">
-<link rel="icon" href="${site.icons.icon}">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${icon}">
 <link rel="preload" as="image" media="(max-width: 767px)" type="image/avif" fetchpriority="high" href="/responsive/wide-102.avif">
 <link rel="preload" as="image" media="(min-width: 768px)" fetchpriority="high" href="/art/wide-102.webp">
 ${[...modules].map((path) => '<link rel="modulepreload" href="' + url(path) + '">').join('\n')}
 <script type="module" src="${url(entry)}"></script>
-${fonts.map((path) => '<link rel="preload" as="font" fetchpriority="low" type="font/woff2" crossorigin href="' + url(path) + '">').join('\n')}
+${fonts.map((path) => '<link rel="preload" as="font" type="font/woff2" crossorigin href="' + url(path) + '">').join('\n')}
 <style>${css}</style>
 </head><body><div id="cinema">${markup}</div></body></html>`
   await writeFile('public/cinema.html', html)
